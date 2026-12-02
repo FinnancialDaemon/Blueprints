@@ -1,0 +1,52 @@
+# CONTINUE HERE
+
+Read this first in the next session. Last updated 2026-12-02.
+
+## What this repo is
+The design record of **Finn** (FinnancialDaemon): a stock analysis and prediction system. Manual order execution only, swing horizon of three weeks or less, ETFs secondary, multi-user as a design constraint. The code lives in sibling repos under `~/FinnancialDaemon/`.
+
+## Files
+| File | Status |
+| :--- | :--- |
+| `design.md` | **Blueprint v1.4. Frozen.** Mirror of `/Users/<user>/FinnancialDaemon/design.md`. |
+| `docs/proxy.md` | Proxy (S6) interface v0.2: 34 routes (33 GET, 1 POST), route IDs DF/NF/SC/EH, refused list, shared rules. |
+| `docs/plan_ticker_requests_and_coverage.md` | Plan v0.1. **Not applied to the blueprint.** Ticker requests (Part A), coverage exposure (Part B), the blueprint revision it needs (Part C). |
+
+## Rules for the blueprint
+- `design.md` is edited only in a session the owner explicitly opens as a **blueprint revision**. Otherwise never edit, rename, move or regenerate it.
+- Its own section 0 fixes the canonical location at `/Users/<user>/FinnancialDaemon/design.md` (kept chmod 444). The copy here is a snapshot placed by the owner's request on 2026-12-02. On a revision, update the canonical file first, then re-copy it here in the same commit.
+- Check the two are identical:
+  `shasum -a 256 design.md ../design.md` must print the same hash. Hash at v1.4: `a425d731f9bc047723b5cdf56dc3b243b132ffd93872dad800d5b7c7b3bba2d7`.
+- If work conflicts with the blueprint, stop and report to the owner.
+
+## Decisions closed (design.md section 15)
+D1 containers on the Workstation yes, on the Server no. D3, D4 (an LLM on the Server is allowed: the Server Operator S11, owner's credential, outside every data path), D6 to D11 (D10: private events never reach the Server; D11: futures are read-only data).
+
+## Open decisions (owner)
+1. **D2** data licence for serving other users, including the futures source. The `yahoo` adapter's terms forbid automated access.
+2. **D12** are futures allowed in theses and portfolios, or only data?
+3. **Plan A6** ticker requests: approval policy (manual recommended), anonymous demand count acceptable, the four limits (requests per token per day, max pending, expiry days, min bars), backfill batching.
+4. **Plan B6** coverage exposure: option 2 now (Proxy allows only the lists `universe`, `priority`, `benchmarks`) and option 3 later (`GET /screener/v1/coverage`); are those three names right; accept that everything in DataFeeder is public.
+5. `docs/proxy.md` open items O1 (symbols outside the universe) and O2 (levels and lists exposure) are answered by the plan above.
+
+## Proposed next steps
+1. Owner answers the open decisions above.
+2. Open a **blueprint revision** (v1.5): apply plan Part C, record D12 and the A6/B6 answers, update this mirror.
+3. Build order is design.md section 12 (9 steps). Not started: Screener (S5, port 8705), Proxy (S6), runbook (S10), Server Operator (S11), Workstation containers (`finn-workstation`, `finn-pg`), Local EventHub W6 (8714), second Waker stream from the Server hub (IF-W2), portfolio definitions (W9). Required work and unverified items: design.md 4.13 and 5.6.
+
+## State of the code repos (checked 2026-12-01)
+- DataFeeder, EventHub, InfraSetup, NewsFeeder, Registrar, `agentic_trading`: clean, equal to `origin/main`.
+- **Analysts**: commit `d051b41` "Private events never reach the Server's hub" on branch **`private-hub-only`**, pushed, **not merged to `main`**. It fixes the private-event leak (design WR3, D10): the toolkit's `eventhub` is now the private hub, instance `local`, port 8714; the Server hub ports 8704/8804 are refused by config and by every write path; `tests/test_private_events.py` guards it. Full suite: 2057 passed, 1 skipped.
+- `Operator/` is a plain folder, not a git repo.
+
+## Owner actions waiting
+- Merge `private-hub-only` into Analysts `main` (or ask the assistant to).
+- Existing deployments: Analysts no longer reaches EventHub on 8704. Start a private instance (`eventhub --instance local --port 8714 start`) and create the token files with the commands `setup.sh` prints. InfraSetup and `findaemon` do not know this instance yet.
+
+## Known gaps (not verified)
+- A container reaching the host's loopback in Mode L.
+- Existing clients (Analysts, Registrar, Predictor) accept only loopback URLs and must accept https with a path prefix for Server GETs before Mode R works.
+- The `findaemon-*` units on a real Linux host.
+
+## Working conventions
+Reply in English. Short, decision-oriented answers with a recommendation; say what was not verified. Commit and push only when asked; branch first when on the default branch.
