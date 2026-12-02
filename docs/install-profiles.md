@@ -1,0 +1,68 @@
+# Install profiles: Server, Workstation, Full
+
+**Authority:** this document describes what `InfraSetup/setup.sh --profile server|workstation|full` does. It adds detail and changes nothing in `design.md` (4.1 to 4.3, 4.11, 4.12, 5.1, 12). If anything here seems to contradict `design.md`, `design.md` wins and the conflict goes to the owner.
+**Status:** 2026-12-02, branch `install-profiles` of InfraSetup, offline tests only (`tests/test_install_profiles.sh`). **Nothing was run on a real host.**
+
+## 1. Two things called "profile"
+
+| Name | Meaning | Where |
+| :--- | :--- | :--- |
+| **Install profile** (`setup.sh --profile ...`) | WHICH components one run installs | `InfraSetup/setup.sh`, `deploy/installprofile.sh` |
+| **Saved settings** (the `profiles/` folder) | one person's choices (lists, rules, gate), applied only by `bin/findaemon profile apply` on the person's exact command | `InfraSetup/profiles/`, `deploy/profile.py` |
+
+They never mix: `setup.sh` never applies a saved-settings profile (a test greps for it). Both READMEs say so. The design.md 4.3 words Minimal, Standard and Remote are a third axis (what is required); the install profiles below implement Standard without Remote.
+
+## 2. Gap analysis: what InfraSetup did before this branch
+
+| Question | Before | Gap |
+| :--- | :--- | :--- |
+| Does `./setup.sh --profile server` exist (design 4.12)? | Yes (and `--profile wsl`). | Its bundle installed **all six projects**, Analysts, Registrar (five roles in the Server's PostgreSQL) and agentic_trading included, plus a waker unit and scan timer. design 4.3 and rule C1 say the Server holds shared public data only; the Registrar is W7 with its own database W12. |
+| Workstation install? | Only the old "whole stack" path (`--profile wsl`, or no profile on a Mac). | No profile for the Workstation alone. It also wired the Analysts to the **public** hub (8704): the Analysts refuse that port (WR3, D10), so the old path produced tokens for a hub the code will not write to. |
+| Private hub (W6, instance `local`, 8714)? | Not installed, no token files, not started. | Missing (design 5.6 item 2 lists it as required work). `findaemon` does not manage it either (not changed here). |
+| Both on one machine (Mode L, 4.11)? | The non-server path approximated it, with one hub. | No named profile, no second hub. |
+| Dry run of exact steps? | Yes for the Server path. | None says what is not built. |
+| Verification stage? | `deploy/verify.sh` (Server only). | None for the Workstation. |
+| Containers (5.1)? | None exist. | Not built. Not faked here. |
+
+## 3. The profiles
+
+All three: `--dry-run` first (lists every step and what is not built); `--yes` never approves `sudo` (needs `--approve-sudo`, only on the Server path); no value is chosen for the person; idempotent (clones what is missing, token files never overwritten); no secret is printed.
+
+### 3.1 `--profile server` (Ubuntu 22.04/24.04, sudo asked step by step)
+- Installs: PostgreSQL 16 (+TimescaleDB), DataFeeder 8703, NewsFeeder 8701, EventHub 8704, service account, `/opt/findaemon`, `/var/lib/findaemon`, systemd units and target (`findaemon`), nightly backup timer, token-check timer, final `deploy/verify.sh`.
+- Needs `--backup-dir` (no default). `--offbox-cmd`, `--token-check-days` as before.
+- **Changed:** Analysts, Registrar and agentic_trading are no longer installed. `--include analysts|registrar|trading` (repeatable) brings them back on purpose; the plan then says they are outside design.md 4.3. `--scan-calendar` needs `--include analysts` (it requests the Analysts' scan).
+- Stubs printed in the plan (nothing installed): Screener S5 (8705), Proxy S6, Server Operator S11 and runbook S10, the onboarding script.
+- Stages: 1 apt prerequisites and PostgreSQL; 2 account, checkouts, roles, feeders, EventHub; 3 units, backups, timers; 4 Verification.
+
+### 3.2 `--profile workstation` (the person's machine, no sudo, user-level)
+- Installs: Analysts (toolkit, waker), Registrar (needs PostgreSQL: `--postgres existing`, or `install` on macOS only; on Linux `install` is refused because it would be a sudo path), a **private EventHub**: instance `local`, `127.0.0.1:8714`, own home `~/.eventhub-local` (`--local-hub-home`), launchers, links, the Operator workspace.
+- Private hub tokens, created only at the private hub's CLI (`--instance local`): `eventhub.token` (read), `waker.token` (read,ack), `eventhub-manual.token` (publish, source manual) in `<analysts home>/secrets`, mode 600, never shown. Never any token of the Server's hub.
+- The Server's tokens (`datafeeder`, `newsfeeder` for the Analysts, `datafeeder` for the Registrar) are **printed as commands** for the Server's owner, never run here. The person places the files (mode 600).
+- Started only with `--start` (the private hub by its own `setup.sh --start`). No findaemon operational check (it looks for Server daemons).
+- Stages: 1 prerequisites and checkouts; 2 components; 3 tokens; 4 Verification.
+
+### 3.3 `--profile full` (one machine, Mode L)
+- Everything of 3.2 plus DataFeeder, NewsFeeder and the public EventHub (8704), over loopback, no Proxy, no systemd, no sudo. Two EventHub instances, two homes: the feeders' publish tokens come from the public hub, the Analysts' hub tokens from the private one. The feeders' read tokens for the Analysts are made by the real feeder CLIs.
+- Cannot skip a Server component or the Analysts. Same `--postgres` rules as 3.2.
+
+### 3.4 Verification stage (workstation and full)
+`./setup.sh --profile workstation|full --verify` (add `--dry-run` to list only). Changes nothing; exit 1 on a FAIL. Checks: the three private token files exist and are mode 600 (FAIL otherwise); the private hub's home is not inside the Server's data home and the port is 8714 (8704/8804 refused); the private hub answers `/v1/health` (WARN when stopped); Analysts home exists and the program runs; Registrar `db.env` mode 600 when a Registrar was set up; the Server tokens for the Analysts (FAIL in `full`, WARN in `workstation` until the Server's owner supplies them); Operator workspace (WARN). The Server profile keeps `deploy/verify.sh`.
+
+## 4. What is blocked on unbuilt components
+
+| Not built | Blocks | Shown as |
+| :--- | :--- | :--- |
+| Workstation containers: `finn-workstation`, `finn-pg`, `compose.workstation.yml` (5.1, 5.6 item 1) | the supported Workstation delivery; the native install is a development convenience | "NOT BUILT" in every workstation/full plan |
+| Proxy S6, Remote mode, onboarding script (4.13 items 5, 9) | a Workstation on another machine; a second user. Clients accept loopback URLs only (E3), so `workstation` works against a Server on the same machine | "NOT BUILT" |
+| Screener S5 (4.13 item 1) | shared ideas and grades; no unit, no database, no port 8705 | "NOT BUILT" in the server plan |
+| Server Operator S11, runbook S10 | operating the Server by an agent; the owner operates by hand | "NOT BUILT" |
+| Registrar publishing to the private hub (W7, IF-W19); kind registry of the private hub | private events from the Registrar; the hub starts with no kinds | "NOT BUILT" |
+| `findaemon` support for the private hub and Screener (4.13 item 4) | `findaemon start/status/check` do not cover instance `local`; start it with the printed command | printed next step |
+| Local Alerts W10, Scheduler W11 (5.6 item 5) | local alerts and workstation timers | not mentioned by the installer |
+
+## 5. Not verified
+- No profile ran on a real Ubuntu host, a real PostgreSQL, systemd or macOS Homebrew; tests use stubs and temporary homes.
+- That the real EventHub CLI accepts `--instance local --port 8714` together with `setup.sh --start` as the stubs assume (read from `EventHub/setup.sh` and `cli.py`, not run).
+- That the real Analysts and waker use the three private tokens as named (by file name only).
+- A Workstation on another machine (Mode R) and any container behaviour.

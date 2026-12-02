@@ -23,6 +23,16 @@ The design record of **Finn** (FinnancialDaemon): a stock analysis and predictio
 ## Decisions closed (design.md section 15)
 D1 containers on the Workstation yes, on the Server no. D3, D4 (an LLM on the Server is allowed: the Server Operator S11, owner's credential, outside every data path), D6 to D11 (D10: private events never reach the Server; D11: futures are read-only data).
 
+## Design work added 2026-12-02 (agent-written, read-only analysis, nothing built)
+| Path | Content |
+| :--- | :--- |
+| `docs/multiuser.md` | `finn user add\|list\|revoke\|rotate\|audit`: a user is a label on tokens named `<user>.<service>` (max user name 29 chars). No service change required. Options C1 to C5, open choices O1 to O9. |
+| `docs/server/` | Detailed designs: `screener.md`, `proxy.md`, `server-operator.md`, `runbook-outline.md`, README with 47 gaps (`GAP-n`). |
+| `docs/workstation/` | `containers.md`, `local-eventhub.md`, `portfolios.md`, `agent-interface.md`, `components-status.md`, `clients-for-mode-r.md`, README with 26 gaps (`G-n`). |
+| `docs/install-profiles.md` | Install profiles `server`, `workstation`, `full`. Code is in InfraSetup branch `install-profiles` (head 6aa29ee, **not merged, not pushed**). Decision taken: the narrow `--profile server` stays the default. |
+
+All gap lists feed the blueprint revision v1.5. Gaps that block a correct build: see the READMEs and the session summary.
+
 ## Open decisions (owner)
 1. **D2** data licence for serving other users, including the futures source. The `yahoo` adapter's terms forbid automated access.
 2. **D12** are futures allowed in theses and portfolios, or only data?
@@ -37,11 +47,10 @@ D1 containers on the Workstation yes, on the Server no. D3, D4 (an LLM on the Se
 
 ## State of the code repos (checked 2026-12-01)
 - DataFeeder, EventHub, InfraSetup, NewsFeeder, Registrar, `agentic_trading`: clean, equal to `origin/main`.
-- **Analysts**: commit `d051b41` "Private events never reach the Server's hub" on branch **`private-hub-only`**, pushed, **not merged to `main`**. It fixes the private-event leak (design WR3, D10): the toolkit's `eventhub` is now the private hub, instance `local`, port 8714; the Server hub ports 8704/8804 are refused by config and by every write path; `tests/test_private_events.py` guards it. Full suite: 2057 passed, 1 skipped.
+- **Analysts**: commit `d051b41` "Private events never reach the Server's hub", **merged to `main` and pushed on 2026-12-02 (`d259880`)**. It fixes the private-event leak (design WR3, D10): the toolkit's `eventhub` is now the private hub, instance `local`, port 8714; the Server hub ports 8704/8804 are refused by config and by every write path; `tests/test_private_events.py` guards it. Full suite: 2057 passed, 1 skipped.
 - `Operator/` is a plain folder, not a git repo.
 
 ## Owner actions waiting
-- Merge `private-hub-only` into Analysts `main` (or ask the assistant to).
 - Existing deployments: Analysts no longer reaches EventHub on 8704. Start a private instance (`eventhub --instance local --port 8714 start`) and create the token files with the commands `setup.sh` prints. InfraSetup and `findaemon` do not know this instance yet.
 
 ## Known gaps (not verified)
