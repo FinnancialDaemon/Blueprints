@@ -33,7 +33,10 @@ D1 containers on the Workstation yes, on the Server no. D3, D4 (an LLM on the Se
 
 All gap lists feed the blueprint revision v1.5. Gaps that block a correct build: see the READMEs and the session summary.
 
-## Open decisions (owner)
+## Decisions taken (2026-12-02)
+See `DECISIONS.md`: D2, D12, A6, B6 and D13 to D21 are decided and wait for blueprint revision v1.5. The list below is partly superseded; what remains open is at the end of `DECISIONS.md`.
+
+## Open decisions (owner), older list
 1. **D2** data licence for serving other users, including the futures source. The `yahoo` adapter's terms forbid automated access.
 2. **D12** are futures allowed in theses and portfolios, or only data?
 3. **Plan A6** ticker requests: approval policy (manual recommended), anonymous demand count acceptable, the four limits (requests per token per day, max pending, expiry days, min bars), backfill batching.
