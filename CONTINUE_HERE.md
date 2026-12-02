@@ -9,6 +9,7 @@ The design record of **Finn** (FinnancialDaemon): a stock analysis and predictio
 | File | Status |
 | :--- | :--- |
 | `design.md` | **Blueprint v1.4. Frozen.** Mirror of `/Users/<user>/FinnancialDaemon/design.md`. |
+| `RULES.md` | Index of the rules of the whole system (authority order, scope, privacy, components, secrets, agents, engineering). Snapshots of each repo's `CLAUDE.md` in `rules/components/`; refresh with `rules/refresh.sh`. |
 | `docs/proxy.md` | Proxy (S6) interface v0.2: 34 routes (33 GET, 1 POST), route IDs DF/NF/SC/EH, refused list, shared rules. |
 | `docs/plan_ticker_requests_and_coverage.md` | Plan v0.1. **Not applied to the blueprint.** Ticker requests (Part A), coverage exposure (Part B), the blueprint revision it needs (Part C). |
 
