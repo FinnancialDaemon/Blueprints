@@ -29,7 +29,7 @@ D1 containers on the Workstation yes, on the Server no. D3, D4 (an LLM on the Se
 | `docs/multiuser.md` | `finn user add\|list\|revoke\|rotate\|audit`: a user is a label on tokens named `<user>.<service>` (max user name 29 chars). No service change required. Options C1 to C5, open choices O1 to O9. |
 | `docs/server/` | Detailed designs: `screener.md`, `proxy.md`, `server-operator.md`, `runbook-outline.md`, README with 47 gaps (`GAP-n`). |
 | `docs/workstation/` | `containers.md`, `local-eventhub.md`, `portfolios.md`, `agent-interface.md`, `components-status.md`, `clients-for-mode-r.md`, README with 26 gaps (`G-n`). |
-| `docs/install-profiles.md` | Install profiles `server`, `workstation`, `full`. Code is in InfraSetup branch `install-profiles` (head 6aa29ee, **not merged, not pushed**). Decision taken: the narrow `--profile server` stays the default. |
+| `docs/install-profiles.md` | Install profiles `server`, `workstation`, `full`. Code is in InfraSetup branch `install-profiles` (head 6aa29ee, pushed 2026-12-03 as branch `install-profiles`, **not merged to `main`**). Decision taken: the narrow `--profile server` stays the default. |
 
 All gap lists feed the blueprint revision v1.5. Gaps that block a correct build: see the READMEs and the session summary.
 
@@ -49,7 +49,8 @@ See `DECISIONS.md`: D2, D12, A6, B6 and D13 to D21 are decided and wait for blue
 3. Build order is design.md section 12 (9 steps). Not started: Screener (S5, port 8705), Proxy (S6), runbook (S10), Server Operator (S11), Workstation containers (`finn-workstation`, `finn-pg`), Local EventHub W6 (8714), second Waker stream from the Server hub (IF-W2), portfolio definitions (W9). Required work and unverified items: design.md 4.13 and 5.6.
 
 ## State of the code repos (checked 2026-12-01)
-- DataFeeder, EventHub, InfraSetup, NewsFeeder, Registrar, `agentic_trading`: clean, equal to `origin/main`.
+- DataFeeder, EventHub, NewsFeeder, Registrar, `agentic_trading`: clean, equal to `origin/main` (checked 2026-12-03).
+- **InfraSetup**: branch `install-profiles` (install profiles server, workstation, full) is pushed; merge to `main` is the owner's call.
 - **Analysts**: commit `d051b41` "Private events never reach the Server's hub", **merged to `main` and pushed on 2026-12-02 (`d259880`)**. It fixes the private-event leak (design WR3, D10): the toolkit's `eventhub` is now the private hub, instance `local`, port 8714; the Server hub ports 8704/8804 are refused by config and by every write path; `tests/test_private_events.py` guards it. Full suite: 2057 passed, 1 skipped.
 - `Operator/` is a plain folder, not a git repo.
 
