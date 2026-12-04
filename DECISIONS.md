@@ -1,4 +1,6 @@
-# Owner decisions awaiting blueprint revision v1.5
+# Owner decisions awaiting blueprint revision
+
+**Update 2026-12-03.** The revision is now v2.0, not v1.5: the decisions below (D2 to D21) are absorbed into `design_v2.0_DRAFT.md`, together with the new decisions D22 to D32 at the end of this file. Nothing is in `design.md` yet; v1.4 stays binding until the owner adopts the draft.
 
 Recorded 2026-12-02 from the owner's interview answers. These are **decided by the owner but not yet in `design.md`** (frozen). They are applied only in a session the owner opens as a blueprint revision. Until then, designs in `docs/` use them as the stated direction.
 
@@ -21,3 +23,24 @@ Recorded 2026-12-02 from the owner's interview answers. These are **decided by t
 
 ## Still open
 Server-design gaps needing a decision (docs/server/README.md): G1 CLI verb for the daemon, G6 end-of-day time, G18 point-in-time instant, G22 `read:untrusted` scope, G28 EventHub lockout behind the Proxy, G3/G4 profile table and run uniqueness, G5 `horizon_days` unit, G8 trading calendar source, G11 snapshot keys, G19 STOCK vs ETF, G24 Screener outbox, G35 R6 vs Setup mode, G46 earnings calendar route. Workstation gaps: docs/workstation/README.md (G-1..G-26).
+
+## Decisions taken 2026-12-03 (blueprint revision v2.0 session, draft only)
+
+Recorded from the owner's interview answers. They are in `design_v2.0_DRAFT.md` and **not yet in `design.md`**.
+
+| ID | Question | Decision | Consequence |
+| :--- | :--- | :--- | :--- |
+| D22 | Where are theses authored? | **On the Server**, by the Analyst and Counsel roles inside a new Desk (S12). | Approved theses are portfolio-blind and public. W2 to W4 retired on the Workstation. |
+| D23 | Where does the shared record live? | **A second Registrar instance** (S13 Registrar-Hub, `plane=hub`). | Reuses code; new read API; no money on the Server. |
+| D24 | User-submitted ideas | **Opt-in, shared on approval, submitter-private until then.** | IF-B4 and IF-B5; results polled, never pushed; the Server stores symbol, note, token name only for quotas; consent and disclosure on the Workstation (WR8). |
+| D25 | LLM output | **LLMs propose, code disposes.** | Strict draft schema, deterministic Validator with owner thresholds, derived numbers computed by code, Counsel veto final, only code publishes (R11). |
+| D26 | Grading | **Both, kept separate.** | Benchmark-relative horizon grades for every filed idea; barrier shadow tracking for every plan; stop-first ties; discards and rejections graded; statistics always with sample size. |
+| D27 | Jev (System One) | **Reserved scorer port only.** | No triage; built after enough graded records exist. |
+| D28 | Phase 1 | **Core loop only.** | Flagged D34: user submissions placed right after as step 2. |
+| D29 | LLM runs and cost | **Scheduled Server job, owner's hard budget, per-user quotas.** | Nothing runs without them; Analyst and Counsel must be different vendors. |
+| D30 | Administration | **Local shell only.** | R12: no network admin route; no model session holds an admin credential. |
+| D31 | Workstation role | Operator, personal Registrar, ledger, **deterministic fit check and sizer**, alerts, scheduler. | W13 Operator Tools added. |
+| D32 | Watchlists and alerts | **Workstation-only.** | No server-side lists, thresholds or portfolios; the Server publishes `price_drop` for its priority list. |
+| D2 to D21 | Earlier decisions | Carried unchanged into v2.0. | See the table above. |
+
+**Open:** D33 Predictor placement (decide at build step 7). D34 confirm user submissions as build step 2. Also confirm that system discards and Counsel rejections are public (draft Annex C).
