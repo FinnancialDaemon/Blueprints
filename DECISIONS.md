@@ -1,6 +1,6 @@
 # Owner decisions awaiting blueprint revision
 
-**Update 2026-12-03.** The revision is now v2.0, not v1.5: the decisions below (D2 to D21) are absorbed into `design_v2.0_DRAFT.md`, together with the new decisions D22 to D32 at the end of this file. Nothing is in `design.md` yet; v1.4 stays binding until the owner adopts the draft.
+**Update 2026-12-03.** The revision is now v2.0, not v1.5: the decisions below (D2 to D21) are absorbed into `design_v2.0_DRAFT.md`, together with the new decisions D22 to D32 at the end of this file. **Adopted 2026-12-03: all of these are now in `design.md` v2.0.** D33 and D34 remain open (section 15).
 
 Recorded 2026-12-02 from the owner's interview answers. These are **decided by the owner but not yet in `design.md`** (frozen). They are applied only in a session the owner opens as a blueprint revision. Until then, designs in `docs/` use them as the stated direction.
 
