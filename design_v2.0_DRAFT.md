@@ -154,7 +154,7 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 | **IF-S6** | Screener → DataFeeder | `GET /v1/bars`, `/v1/quotes`, `/v1/earnings`, `/v1/earnings/calendar`, `/v1/lists`, `/v1/symbols`, `/v1/adjustments` | `read` token | screening, grading, drop detection | new caller |
 | **IF-S7** | Screener → NewsFeeder | `GET /v1/news`, `/v1/counts` | `read:untrusted` token | catalyst inputs (Standard profile only) | new caller |
 | **IF-S8** | Screener → EventHub | `POST /v1/events` through the Screener's outbox | publish token, source `screener` | `eod_closed`, `idea_published`, `idea_graded`, `price_drop` | new |
-| **IF-S9** | S7 Scheduler → job commands | process execution of `screener run`, `screener grade`, `screener drop`, `desk run`, `registrar-hub track`, `eventhub prune`, backup and token-check jobs | OS user of the service | run jobs on time | exists / new |
+| **IF-S9** | S7 Scheduler → job commands | process execution of `screener run`, `screener grade`, `screener drop`, `desk run`, `registrar-hub ingest`, `registrar-hub track`, `eventhub prune`, backup and token-check jobs | OS user of the service | run jobs on time | exists / new |
 | **IF-S10** | S8 Supervisor → daemons | per-component CLI (`start`, `stop`, `status`) or `systemctl`; `GET /v1/health` | OS privilege of the supervisor | start, stop, status, check | exists |
 | **IF-S11** | S9 Backup → S1 and SQLite files | `pg_dump` with a read-only backup role; SQLite online backup | backup role / file access | nightly copies | exists |
 | **IF-S12** | S6 Proxy → S2, S3, S4, S5, S12, S13 | HTTP proxy to loopback | none; passes the caller's `Authorization` header through | the network door | new |
@@ -179,11 +179,13 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 | **IF-S21** | Desk (Analyst and Counsel tools) → DataFeeder, NewsFeeder, Screener, Registrar-Hub | read-only Toolkit MCP over their GET routes | `read` / `read:untrusted` tokens held by the tool process, **never visible to the model** | evidence for the roles | exists as the Toolkit's MCP; token handling to confirm |
 | **IF-S22** | Desk job → agent host → LLM provider | launcher command with the prompt on stdin; outbound HTTPS | the owner's LLM credentials, one per vendor (4.6 S12) | Analyst and Counsel reasoning | new on the Server |
 | **IF-S23** | Desk job → Screener | `GET /v1/ideas`, `/v1/ideas/{id}` | `read` token | pick candidate ideas | new caller |
-| **IF-S24** | Desk → Registrar-Hub | **filing outbox**: bundle files with an envelope (`instance_id`, count, `bundle_sha256`), receipts returned; Registrar-Hub never opens the Desk's database | file handoff | file every idea, draft, verdict and thesis | exists in the Registrar; new path |
+| **IF-S24** | Desk run job → Registrar-Hub | **filing outbox**: the run job writes bundle files with an envelope (`instance_id`, count, `bundle_sha256`) into `desk/outbox/` (owned by `findaemon-desk`, readable by the service user's group, write-once); the job `registrar-hub ingest` reads them, **re-validates every bundle against the closed schema** (it does not trust the Desk), and writes a receipt into `desk/receipts/` (owned by the service user, readable by `findaemon-desk`). A bundle is ingested at most once (dedupe on `bundle_sha256`); an unreceipted bundle is re-offered. Registrar-Hub never opens the Desk's database | file handoff, two OS users | file every idea, draft, verdict and thesis | exists in the Registrar; new path |
 | **IF-S25** | Registrar-Hub → S1 | PostgreSQL | the Registrar's separate roles (`filer`, `reader`, `release`, …) on db `registrar_hub` | the record | exists as software |
 | **IF-S26** | Registrar-Hub → DataFeeder | `GET /v1/bars`, `/v1/adjustments`, `/v1/quotes` | `read` token | shadow tracking and labelling | new caller |
 | **IF-S27** | Registrar-Hub → EventHub | `POST /v1/events` through its transactional outbox | publish token, source `registrar` | `thesis_published`, `thesis_updated` | new |
 | **IF-S28** | Registrar-Hub → Screener | `GET /v1/grades`, `/v1/runs` | `read` token | benchmark list and calendar anchor (`eod_closed`) | new caller |
+| **IF-S29** | Desk intake daemon ↔ Desk run job | the Desk's own database `desk`, no socket between them; the intake role may only insert a submission and read the status of a row; the run job's role may change state, record runs and the meter | roles `desk_intake` and `desk_run` | hand over submissions and their results, with different privileges | new |
+| **IF-S30** | Desk run job (Validator and evidence snapshot, code only) → DataFeeder, NewsFeeder | `GET /v1/bars`, `/v1/quotes`, `/v1/earnings`, `/v1/adjustments`, `/v1/news` | `read` / `read:untrusted` tokens held by the run job only | the Validator's plausibility checks and the frozen evidence snapshot; the model never calls these directly | new caller |
 
 **Interfaces to the outside, from the Server**
 
@@ -436,6 +438,7 @@ All times and cadences are the owner's decision (no defaults). Every job is idem
 | Drop check | `screener drop` | Screener | active profile with drop levels, `priority` list | every N minutes inside the market clock; N not below the DataFeeder quote interval |
 | **Thesis run (system ideas)** | `desk run` | Desk | Screener ideas, credentials, budget, Desk profile | after `eod_closed`, retried until the day's ideas are processed or the budget is spent |
 | **Thesis run (submissions)** | `desk run --submissions` | Desk | queued submissions, quotas, budget | every N minutes, owner's choice |
+| **Ingest of filings** | `registrar-hub ingest` | Registrar-Hub | bundles in the filing outbox | every N minutes and after each Desk run |
 | **Shadow tracking** | `registrar-hub track` | Registrar-Hub | later bars, `eod_closed` | once per weekday after the screen |
 | Coverage check | `screener requests check` | Screener | pending requests | daily |
 | Event retention | `eventhub prune --older-than D` | EventHub | built (4.13) | owner's choice, e.g. weekly |
@@ -852,7 +855,7 @@ Intraday trading, automatic order submission, user portfolios, positions, decisi
 - **v1.2 — 2026-12-01.** Blueprint frozen during development (section 0). Withdrew the no-LLM-on-Server rule; added the Server Operator (S11). Replaced the Gateway by the Proxy (S6) with invariants P1–P10. Added the complete interface catalogue with unique IDs.
 - **v1.3 — 2026-12-01.** Replaced section 5 with WORKSTATION COMPONENTS (W1–W12, IF-W1–IF-W20, WR1–WR7), with the Local EventHub so private events never reach the Server.
 - **v1.4 — 2026-12-01.** Futures added to the data interface (D11, D12 opened).
-- **v2.0 — 2026-12-03 (DRAFT).** Blueprint revision opened by the owner. **Thesis authoring moves to the Server:** new S12 Desk (Analyst, Counsel, Validator, intake, budget gate) and S13 Registrar-Hub (shared record, shadow tracking, public thesis API); Analyst, Counsel and Toolkit (W2–W4) retired from the Workstation; new W13 Operator Tools; W9 gains the fit check and sizer; user submissions (IF-B4, IF-B5), thesis reads (IF-B6) and ticker requests (IF-B7) added to the boundary; principles 2, 3 and 5 amended, rules R11 and R12 and WR8 and WR9 added; grading rules fixed; the Proxy fronts six services with three `POST`s; interfaces IF-S20 to IF-S28 and IF-X4 added. **Absorbs the decisions recorded for a v1.5 that was never issued** (D2, D12, A6, B6, D13–D21) and resolves the gaps listed in Annex B. New decisions D22–D32; open D33, D34. Rule changes elsewhere are listed in Annex A.
+- **v2.0 — 2026-12-03 (DRAFT).** Blueprint revision opened by the owner. **Thesis authoring moves to the Server:** new S12 Desk (Analyst, Counsel, Validator, intake, budget gate) and S13 Registrar-Hub (shared record, shadow tracking, public thesis API); Analyst, Counsel and Toolkit (W2–W4) retired from the Workstation; new W13 Operator Tools; W9 gains the fit check and sizer; user submissions (IF-B4, IF-B5), thesis reads (IF-B6) and ticker requests (IF-B7) added to the boundary; principles 2, 3 and 5 amended, rules R11 and R12 and WR8 and WR9 added; grading rules fixed; the Proxy fronts six services with three `POST`s; interfaces IF-S20 to IF-S30 and IF-X4 added, and the full connection matrix of Annex D. **Absorbs the decisions recorded for a v1.5 that was never issued** (D2, D12, A6, B6, D13–D21) and resolves the gaps listed in Annex B. New decisions D22–D32; open D33, D34. Rule changes elsewhere are listed in Annex A.
 
 ---
 
@@ -899,3 +902,203 @@ These files are not part of the blueprint, but they conflict with v2.0 and must 
 5. **Data licence (D2):** broadcasting theses derived from provider data to other users is covered by the same gate.
 
 **Not verified:** nothing was built or run for this revision. The facts about existing code come from reading the repositories and the earlier design documents. The unverified items of 4.13 and 5.6 stand.
+
+## Annex D. Interface matrix: who connects with whom, and how
+
+This annex restates every connection of sections 4.5, 5.4 and 6 in one place. **If a connection is not here, it is forbidden** (R4, WR1). Interface IDs are the ones defined in those sections.
+
+### D.1 Connection diagrams
+
+**Server plane.** Arrows point from the caller to the callee. Dotted arrows are asynchronous (events or files). Labels are interface IDs.
+
+```mermaid
+flowchart LR
+    subgraph EXT["Outside"]
+        PROV["Market-data and news providers"]
+        LLM["Two LLM providers, different vendors"]
+        WS["Workstations"]
+        OWN["Owner shell, SSH"]
+    end
+    subgraph SRV["Server (loopback only; Proxy is the only listener)"]
+        PX["S6 Proxy"]
+        DF["S2 DataFeeder 8703"]
+        NF["S3 NewsFeeder 8701"]
+        EH["S4 EventHub 8704"]
+        SC["S5 Screener 8705"]
+        DI["S12 Desk intake 8706"]
+        DR["S12 Desk run job"]
+        RH["S13 Registrar-Hub 8707"]
+        PG[("S1 PostgreSQL")]
+        SCH["S7 Scheduler"]
+        SUP["S8 findaemon"]
+        BK["S9 Backup"]
+        OP["S11 Server Operator"]
+    end
+    PROV -->|"IF-X1"| DF
+    PROV -->|"IF-X2"| NF
+    DF -.->|"IF-S4"| EH
+    NF -.->|"IF-S5"| EH
+    SC -->|"IF-S6"| DF
+    SC -->|"IF-S7"| NF
+    SC -.->|"IF-S8"| EH
+    DR -->|"IF-S23"| SC
+    DR -->|"IF-S30"| DF
+    DR -->|"IF-S30"| NF
+    DR -->|"IF-S21 read-only tools"| DF
+    DR -->|"IF-S21"| NF
+    DR -->|"IF-S21"| SC
+    DR -->|"IF-S21"| RH
+    DR -->|"IF-S22 and IF-X4"| LLM
+    DI <-->|"IF-S29 via db desk"| DR
+    DR -.->|"IF-S24 filing outbox"| RH
+    RH -->|"IF-S26"| DF
+    RH -->|"IF-S28"| SC
+    RH -.->|"IF-S27"| EH
+    DF --> PG
+    NF --> PG
+    SC --> PG
+    DI --> PG
+    DR --> PG
+    RH --> PG
+    SCH -->|"IF-S9 process exec"| SC
+    SCH -->|"IF-S9"| DR
+    SCH -->|"IF-S9"| RH
+    SUP -->|"IF-S10"| DF
+    BK -->|"IF-S11"| PG
+    OP -->|"IF-S13 to S19"| SUP
+    OWN -->|"IF-X3"| OP
+    WS -->|"HTTPS, IF-B1 to IF-B7"| PX
+    PX -->|"IF-S12"| DF
+    PX -->|"IF-S12"| NF
+    PX -->|"IF-S12"| EH
+    PX -->|"IF-S12"| SC
+    PX -->|"IF-S12"| DI
+    PX -->|"IF-S12"| RH
+```
+
+**Workstation plane.**
+
+```mermaid
+flowchart LR
+    subgraph SRVX["Server (through IF-B1 to IF-B7)"]
+        SAPI["Server REST and EventHub"]
+    end
+    subgraph WSH["Workstation host"]
+        AH["Agent host with the user's LLM"]
+        SPOOL["Spool directory and host runner"]
+    end
+    subgraph FW["Container finn-workstation"]
+        W1["W1 Operator Kit workspace"]
+        W13["W13 Operator Tools"]
+        W5["W5 Waker"]
+        W6["W6 Local EventHub 8714"]
+        W7["W7 Registrar with W9 ledger, fit, sizer"]
+        W8["W8 Predictor"]
+        W10["W10 Local Alerts"]
+        W11["W11 Scheduler"]
+    end
+    subgraph FP["Container finn-pg"]
+        W12[("W12 Registrar database")]
+    end
+    AH <-->|"IF-W10 MCP stdio and exec"| W13
+    AH -->|"IF-W9"| LLMU["User's LLM provider"]
+    W1 -.->|"IF-W11 files"| AH
+    W13 -->|"IF-W1"| W7
+    W13 -->|"IF-W6 reads, IF-B4, IF-B5, IF-B7"| SAPI
+    W7 -->|"IF-W6 reads, IF-B6"| SAPI
+    W5 -->|"IF-W2 SSE, IF-B2, IF-B3"| SAPI
+    W10 -->|"IF-W8 SSE"| SAPI
+    W5 <-->|"IF-W18"| W6
+    W7 -.->|"IF-W19"| W6
+    W11 -.->|"IF-W19"| W6
+    W13 -.->|"IF-W19"| W6
+    W11 -->|"IF-W12 process exec"| W7
+    W11 -->|"IF-W12"| W13
+    W5 -.->|"IF-W3 wake request"| SPOOL
+    SPOOL -->|"launches"| AH
+    W10 <-->|"IF-W20 held and pending"| W7
+    W10 -->|"IF-W13"| NOTIF["ntfy, webhook, feed file"]
+    W7 -->|"IF-W7"| W12
+    W8 -->|"IF-W7"| W12
+    W8 -.->|"IF-W16 reserved"| W13
+```
+
+### D.2 Per component: what it calls, what calls it
+
+| Component | Calls (interface → peer) | Called by (interface ← caller) | Style |
+| :--- | :--- | :--- | :--- |
+| **S1 PostgreSQL** | none | IF-S1, S2, S3, S20, S25 ← the owning component only; IF-S11 ← S9 | SQL over loopback or socket |
+| **S2 DataFeeder** | IF-X1 → providers; IF-S4 → S4 (sink and outbox); S1 | IF-S6 ← S5; IF-S21, IF-S30 ← S12; IF-S26 ← S13; IF-B1 ← Workstations via S6; IF-S10 ← S8 | pull REST in; HTTPS out; events out |
+| **S3 NewsFeeder** | IF-X2 → news sources; IF-S5 → S4; S1 | IF-S7 ← S5; IF-S21, IF-S30 ← S12; IF-B1 via S6; IF-S10 | same |
+| **S4 EventHub** | none (calls no one) | IF-S4, S5, S8, S27 ← publishers; IF-B2, IF-B3 ← Workstations via S6 | push SSE out, cursor in |
+| **S5 Screener** | IF-S6 → S2; IF-S7 → S3; IF-S8 → S4 (outbox); S1 | IF-S23 ← S12; IF-S28 ← S13; IF-B1, IF-B7 ← Workstations via S6; IF-S9 ← S7 | pull REST; jobs; events out |
+| **S12 Desk intake** | S1 (role `desk_intake`) | IF-B4, IF-B5 ← Workstations via S6; IF-S29 (database) with the run job | REST in; no outbound calls |
+| **S12 Desk run job** | IF-S23 → S5; IF-S30 → S2, S3; IF-S21 (tool process) → S2, S3, S5, S13; IF-S22 and IF-X4 → LLM; IF-S24 → S13 (files); S1 (role `desk_run`) | IF-S9 ← S7 (started by the scheduler only) | pull REST; process exec; HTTPS to LLM; file handoff |
+| **S13 Registrar-Hub** | IF-S26 → S2; IF-S28 → S5; IF-S27 → S4 (outbox); S1 | IF-S21 ← S12 tools; IF-B6 ← Workstations via S6; IF-S24 ingest from the filing outbox; IF-S9 ← S7 (`ingest`, `track`) | read API; files in; events out |
+| **S6 Proxy** | IF-S12 → S2, S3, S4, S5, S12, S13 | IF-B1 to B7 ← Workstations (HTTPS) | HTTPS in, HTTP to loopback out |
+| **S7 Scheduler** | IF-S9 → job commands of S5, S12, S13, S4, S9 | none | process exec |
+| **S8 findaemon** | IF-S10 → every daemon | IF-S13 ← S11; the owner's shell | CLI, systemctl |
+| **S9 Backup** | IF-S11 → S1 and SQLite files | IF-S9 ← S7 | `pg_dump`, file copy |
+| **S11 Server Operator** | IF-S13 → S8; IF-S14 → health routes and `status` CLIs; IF-S15 → logs, Desk run records; IF-S16 ← the runbook (file read); IF-S18 → LLM; IF-S19 → action log | IF-S17 ← the owner (terminal); IF-X3 | agent session; shell |
+| **Operator Kit (W1)** | IF-W11 → agent host workspace (files) | IF-W17 ← status; read by the agent host | generated files |
+| **Agent host (user's)** | IF-W10 → W13 (MCP, `exec`); IF-W9 → the user's LLM | IF-W3 ← W5 (launch); the user | MCP over stdio; CLI |
+| **W13 Operator Tools** | IF-W1 → W7; IF-W6 → Server (reads, IF-B4, B5, B7); IF-W19 → W6 | IF-W10 ← agent host; IF-W12 ← W11 | read-only MCP; allow-listed CLI |
+| **W5 Waker** | IF-W2 → Server hub (read, cursor); IF-W18 ↔ W6; IF-W3 → spool | none | SSE in; spool file out |
+| **W6 Local EventHub** | none | IF-W18 ← W5; IF-W19 ← W7, W11, W13 | private events |
+| **W7 Registrar (with W9)** | IF-W6 → Server (reads, IF-B6); IF-W7 → W12; IF-W19 → W6 | IF-W1 ← W13; IF-W20 ← W10; IF-W12 ← W11; IF-W15 ← W8 | CLI and library |
+| **W8 Predictor** | IF-W7 → W12 (through W7's read interface, IF-W15); IF-W16 → W13 (reserved) | IF-W12 ← W11 | batch |
+| **W10 Local Alerts** | IF-W8 → Server hub (read, own cursor); IF-W20 → W7; IF-W13 → notification channels | none | SSE in; HTTPS and file out |
+| **W11 Scheduler** | IF-W12 → W7, W8, W13; IF-W19 → W6 | none | process exec |
+| **Containers ↔ host** | IF-W14: volumes `events-local`, `workspace`, `registrar-home`, `registrar-pgdata`, read-only secret files, the spool directory; no published port, no Docker socket | — | mounts |
+| **W12 Registrar database** | none | IF-W7 ← W7, W8 only | SQL on the private container network |
+
+### D.3 The five communication mechanisms
+
+| Mechanism | Used by | Semantics | If the other side is down |
+| :--- | :--- | :--- | :--- |
+| **Pull REST** (GET, token per service) | IF-S6, S7, S21, S23, S26, S28, S30, IF-B1, B5, B6, IF-W6 | synchronous, read-only, idempotent; every response carries `as_of`, `quality`, `status` | the caller retries; a Screener or Desk run records an incomplete run and publishes nothing |
+| **Events** (EventHub: outbox, publish token, SSE with cursor) | IF-S4, S5, S8, S27 (publish); IF-B2, B3, IF-W2, W8, W18, W19 | asynchronous, at-least-once, deduplicated by event id, payloads without free text (R10) | publishers keep rows in a local outbox (cap 10,000, never silent); consumers resume from their cursor |
+| **File handoff** | IF-S24 (filing outbox and receipts), IF-W3 (spool) | write-once files with an envelope and a hash; receipt returned; at-most-once ingest by hash | unreceipted bundles are re-offered; the spool runner picks up on restart |
+| **Database** | IF-S1 to S3, S20, S25, S29, IF-W7 | one owner per database; roles separate readers from writers; no cross-database grants (R2) | the component stops; others unaffected (R7) |
+| **Process execution / CLI** | IF-S9, S10, S13, IF-W10, W12 | started by the scheduler, the supervisor, the owner or the agent host under an allow-list | the job is idempotent and run again |
+
+Two further channels exist and are neither of those: **HTTPS to providers and LLMs** (IF-X1, X2, X4, IF-S18, IF-W9, IF-W13), and the owner's **terminal** (IF-S17, IF-X3).
+
+### D.4 Four end-to-end flows, with the interface of every step
+
+**A. A system thesis** (WF2)
+1. S2 collects bars → events to S4 (IF-S4).
+2. S7 starts `screener run` (IF-S9); S5 reads S2 (IF-S6), applies the profile, stores ideas, and publishes `eod_closed` and `idea_published` to S4 through its outbox (IF-S8).
+3. S7 starts `desk run` (IF-S9). The run job lists new ideas from S5 (IF-S23), reads evidence from S2 and S3 (IF-S30), and opens an Analyst session that reads only through the tool process (IF-S21) and reasons at provider A (IF-S22, IF-X4).
+4. The Validator (code, same run job) checks the draft against the data it read itself (IF-S30). One automatic re-ask is allowed.
+5. A Counsel session at provider B reviews (IF-S22, IF-X4), reading through the tools (IF-S21).
+6. The run job writes bundles into the filing outbox (IF-S24). `registrar-hub ingest` (IF-S9) re-validates, stores them in `registrar_hub` (IF-S25), writes the receipt, and, in the same transaction, the outbox row for `thesis_published`.
+7. S13 publishes `thesis_published` to S4 (IF-S27).
+8. Each Workstation's W5 receives it (IF-W2, IF-B2). W5 writes a wake request to the spool (IF-W3); the host runner starts the agent host; the agent host calls W13 (IF-W10), which reads the thesis from S13 (IF-W6, IF-B6) and runs `finn fit` and `finn size` against W7 (IF-W1). The user decides; W7 records it (IF-W7).
+
+**B. A user's own idea** (WF1)
+1. The user tells the Operator the idea. W13 shows the disclosure; on approval of the exact command, `finn submit` calls Desk intake `POST /submissions` (IF-W6, IF-B4) through S6 (IF-S12). The intake daemon inserts the row (IF-S29) and answers `202`.
+2. W7 records the submission locally; W13 publishes `submission_made` to W6 (IF-W19).
+3. S7 starts `desk run --submissions` (IF-S9); the run job takes the row (IF-S29), then steps 3 to 6 of flow A, with the submission as the candidate.
+4. W11 runs `finn submissions poll` (IF-W12), which calls `GET /submissions/{id}` (IF-B5) and, on a result, publishes `submission_result` to W6 (IF-W19). W5 wakes the Operator (IF-W18, IF-W3). The result is **never** an event on the Server hub.
+5. If approved, it is a public thesis: continue at step 8 of flow A.
+
+**C. Grading** (WF3)
+1. After `eod_closed`, S7 starts `registrar-hub track` (IF-S9). S13 reads bars and adjustments from S2 (IF-S26) and the benchmark and calendar anchor from S5 (IF-S28).
+2. S13 appends thesis events and outcomes (IF-S25) and publishes `thesis_updated` through its outbox (IF-S27).
+3. S5 separately grades its own ideas (`screener grade`, IF-S9, IF-S6) and publishes `idea_graded` (IF-S8).
+4. Workstations read outcomes and statistics (IF-B6); W11 runs the personal labelling job in W7 (IF-W12).
+
+**D. A price drop or a thesis stop** (intraday alert)
+1. S7 starts `screener drop` (IF-S9); S5 reads quotes (IF-S6) and publishes `price_drop` (IF-S8). S13 publishes `thesis_updated` after its daily tracking (IF-S27).
+2. W10 reads the Server stream with its own token and cursor (IF-W8, IF-B2), asks W7 whether the ticker is held or pending (IF-W20), and, if so, sends the message through its channel (IF-W13). If W7 cannot answer, it sends a visible "held state unknown" message.
+
+### D.5 Connections that do not exist (and must not be built)
+
+- Workstation → any Server component except through S6 and only IF-B1 to IF-B7. No Workstation → S11, no Workstation → a database, no Workstation → the Desk run job.
+- Any Server component → a Workstation. The Server never calls a Workstation; Workstations pull and poll.
+- Desk or Registrar-Hub → NewsFeeder or DataFeeder database; Screener → Registrar-Hub; Registrar-Hub → Desk (it answers only by receipt file).
+- Any model session → anything but the read-only tool process (IF-S21 on the Server, IF-W10 on the Workstation). No model has a token, a database connection, a network route or a write route.
+- Any component → EventHub with a private event: private events go only to W6.
+- DataFeeder, NewsFeeder and EventHub → any component except EventHub (feeders) and their providers.
+- S11 → Desk credentials, tokens, databases.
