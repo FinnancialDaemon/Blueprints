@@ -43,4 +43,14 @@ Recorded from the owner's interview answers. They are in `design_v2.0_DRAFT.md` 
 | D32 | Watchlists and alerts | **Workstation-only.** | No server-side lists, thresholds or portfolios; the Server publishes `price_drop` for its priority list. |
 | D2 to D21 | Earlier decisions | Carried unchanged into v2.0. | See the table above. |
 
+**Amended after review, 2026-12-03** (the owner applied five fixes from a critique of the first draft):
+
+| ID | Question | Decision | Consequence |
+| :--- | :--- | :--- | :--- |
+| D35 | When may the owner trust and act on theses? | **A go-live gate** computed by Registrar-Hub from the owner's criteria. | Sample size, span, mean excess with the lower bound of a week-clustered interval above zero; unset means closed; every Workstation labels theses `paper only` while closed (WR11). New route `GET /registrar/v1/gate`. |
+| D36 | LLM cost control | **Two budget pools** (system, submissions) per provider, an admission check, and a **mandatory dry run**. | `desk run --dry-run` measures real cost; no real run before one exists; `desk settings check` compares quotas with the pool. |
+| D37 | Free text in a submission | **None.** The note field is dropped. | `POST /desk/v1/submissions` carries only a ticker symbol (256 bytes); no user-authored text reaches the Server. Amends D24. |
+| D38 | Server text on the Workstation | **Untrusted data** (WR10). | W13 returns prose only in `untrusted_text`; commands are built from typed fields and the user's own words. |
+| D39 | Setup burden of "no defaults" | **Labelled, inert example profiles** for the Screener and the Validator. | Adopted explicitly with `profile use`; budgets, quotas and gate criteria are never in an example. |
+
 **Open:** D33 Predictor placement (decide at build step 7). D34 confirm user submissions as build step 2. Also confirm that system discards and Counsel rejections are public (draft Annex C).

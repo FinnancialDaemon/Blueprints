@@ -121,6 +121,8 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 | **Analysis** | Standard + **S12, S13** and an LLM credential with a budget | Adds shared theses (objectives #1, #2, #3 in full). |
 | **Remote** | any of the above + **S6** and a private network | Serves other machines and other users (after D2). |
 
+**Example profiles (D39).** To avoid a long setup before the first loop can run, each component that needs a profile ships clearly labelled **examples** in its repository: the Screener's screening and drop profile, and the Desk's Validator thresholds and prompts. Every example is named `example-…` and its first line reads "EXAMPLE, NOT A RECOMMENDATION". An example is **inert**: no component loads one by itself, and with no adopted profile nothing runs. The owner reads it and adopts it with `profile use`, which is recorded in the append-only activation log with the adopted hash. Examples never contain money or limits (budgets, quotas, caps, drop levels' alert channels): those are always the owner's own numbers.
+
 **S11 is part of every profile but inactive until the owner supplies an LLM credential and a budget.** The **Desk is likewise inert** without its credential, budget and quotas. With neither, the Server runs unchanged and the runbook is used by a human. Nothing in the data path depends on S11 or S12.
 
 ### 4.4 Rules between server components (binding)
@@ -137,7 +139,7 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 | **R8** | **Time.** Timestamps are UTC ISO-8601 with `Z`. `as_of` is a market date `YYYY-MM-DD` in the exchange's time zone (America/New_York). Provider time text is passed through and labelled by its component; a quote time without a zone is read as America/New_York, and an unparseable one is skipped and counted. |
 | **R9** | **Versioning.** Every API is under `/v1`. Inside `/v1` changes are additive only. A breaking change ships as `/v2` in parallel. |
 | **R10** | **No free text in events.** Events carry ids, times, numbers, flags and URLs, never article text, thesis text or series. |
-| **R11** | **LLM output is data, never authority.** Text a model writes and text from outside (news, provider details, a user's note) is stored verbatim, length-capped and marked (`untrusted` or `user_authored`); it cannot widen any power, is never executed, and reaches a stored record only through the Validator (4.6 S12). Only code publishes. |
+| **R11** | **LLM output is data, never authority.** Text a model writes and text from outside (news, provider details, the Analyst's and Counsel's own prose) is stored verbatim, length-capped and marked `untrusted`; it cannot widen any power, is never executed, and reaches a stored record only through the Validator (4.6 S12). Only code publishes. |
 | **R12** | **No network administration.** No route on any Server component creates tokens, changes settings or profiles, starts or stops a process, restores data or reads logs. Administration is possible only from a shell on the Server (IF-X3, S11). |
 
 ### 4.5 Server interfaces
@@ -290,7 +292,7 @@ The proxy gives the loopback daemons one network door. It is the owner's own sma
 - **P2.** It fronts exactly six REST APIs: DataFeeder, NewsFeeder, Screener, EventHub, **Desk and Registrar-Hub**, one path prefix per service (`/datafeeder`, `/newsfeeder`, `/screener`, `/eventhub`, **`/desk`, `/registrar`**), prefix stripped before proxying. A new Server API gets a path only through a blueprint revision.
 - **P3.** TLS is mandatory. Plain HTTP is never served.
 - **P4.** Reachable only from a private network in this version; not exposed to the open internet.
-- **P5.** Method and path allow-list: read routes (`GET`, `HEAD`) plus exactly **three** `POST`s: EventHub's `/v1/cursor`, the Screener's `/v1/ticker-requests` (body at most 256 bytes) and the Desk's `/v1/submissions` (body at most 2 KiB). No route that publishes, creates a token, changes a setting or administers anything is reachable through it.
+- **P5.** Method and path allow-list: read routes (`GET`, `HEAD`) plus exactly **three** `POST`s: EventHub's `/v1/cursor`, the Screener's `/v1/ticker-requests` (body at most 256 bytes) and the Desk's `/v1/submissions` (body at most 256 bytes). No route that publishes, creates a token, changes a setting or administers anything is reachable through it.
 - **P6.** It supports long-lived SSE responses (no buffering, no idle timeout below 60 s) and caps streams per user.
 - **P7.** Service tokens stay the authentication, validated by each service. Any credential the proxy spec adds at the proxy is *additional* and never replaces service tokens.
 - **P8.** It keeps no access log of paths or query strings (they contain tickers); errors only.
@@ -364,11 +366,14 @@ The Desk is where a shared thesis is made. It has **two parts that run as differ
 - Evidence: every evidence reference must resolve to a Server URL the Desk's tools actually served in this run; an invented reference fails the draft.
 - Symbols: a futures symbol, or one outside the covered stocks and ETFs, fails.
 
-**Untrusted text.** News, provider details and a user's note are shown to the model inside a delimited block marked untrusted, with the standing instruction that nothing inside it is an instruction (R11). The tools are read-only, the model has no shell, no write route and no network, so an injected instruction has nothing to act with; the Validator and Counsel stand in front of publication.
+**Untrusted text.** News and provider details are shown to the model inside a delimited block marked untrusted, with the standing instruction that nothing inside it is an instruction (R11). The tools are read-only, the model has no shell, no write route and no network, so an injected instruction has nothing to act with; the Validator and Counsel stand in front of publication.
 
-**Budget gate (the owner's politics, no defaults, E4).** The Desk settings hold: a daily token or cost cap **per provider**, a per-run cap, the maximum candidates per run, **a per-user submission quota per day**, and the maximum revision rounds. With any of these unset the Desk runs nothing and says which is missing. The meter reads usage from the agent host or provider response; a host that cannot report usage is refused unless the owner records `unmetered_ok`. At the cap the run stops cleanly: candidates not yet processed stay `pending`, nothing partial is published, and the stop is recorded and announced to the owner as `desk_budget_exhausted` in the run record (read by S11 and the runbook), never as a public event.
+**Budget gate (the owner's politics, no defaults, E4; D36).** The Desk keeps **two separate pools, and neither borrows from the other**: the **system pool** (Screener ideas) and the **submission pool** (users' ideas). For each, and **per provider**, the owner sets a daily token or cost cap. The owner also sets a per-run cap, the maximum candidates per run, **a per-user submission quota per day**, and the maximum revision rounds. With any of these unset the Desk runs nothing and says which is missing. Unused cap does not carry over. The meter reads usage from the agent host or provider response; a host that cannot report usage is refused unless the owner records `unmetered_ok`.
+- **Admission check.** `desk settings check` refuses to enable submissions unless `quota per user × number of tokens with scope submit × measured cost per submission` fits inside the submission pool. A new `submit` token is refused at creation by the same check.
+- **Dry run first.** `desk run --dry-run` (started only by the owner, never by the scheduler) runs the full pipeline, Analyst, Validator and Counsel, on a sample of candidates (the owner's number) with the real providers, meters usage per role and per provider, and **files nothing and publishes nothing**; it records the measured cost per candidate in a run record. **The Desk refuses its first real run until a dry run exists**, and the measured figures are what the admission check and the owner's caps are checked against.
+- **At the cap** a run stops cleanly: candidates not yet processed stay `pending`, nothing partial is published, and the stop and its pool are recorded in the run record (read by S11 and the runbook), never as a public event.
 
-**User submissions (IF-B4, IF-B5).** `POST /v1/submissions` body `{"symbol", "note"}` (symbol required; note optional, at most 500 characters, `user_authored`; scope `submit`; at most 2 KiB) returns `202` with a `submission_id`. The Desk stores the symbol, note, **token name**, time and state, in its own database, for quotas and cost control. `GET /v1/submissions/{id}` returns the state and result **to the submitter's token only**: `queued` → `analyzing` → `discarded` | `rejected` | `approved` | `invalid` | `not_covered` | `refused_quota`, with Analyst and Counsel feedback text. Results are **never sent as events**; the Workstation polls. A discard, an invalid draft or a Counsel rejection is visible only to the submitter. An approval becomes an ordinary public thesis with origin `user`, **without the submitter's name or token**; the link from thesis to submission lives only in the Desk's database. A ticker that is not covered answers `not_covered` and points to the ticker request (IF-B7); the idea is not silently dropped.
+**User submissions (IF-B4, IF-B5).** `POST /v1/submissions` body `{"symbol": "XYZ"}` (scope `submit`; at most 256 bytes) returns `202` with a `submission_id`. **There is deliberately no free-text field (D37):** nothing a user types beyond a ticker symbol reaches the Server, so a position, a price paid or a reason cannot leak by accident, and the Desk has no user-authored text to defend against. The Desk stores the symbol, **token name**, time and state, in its own database, for quotas and cost control. `GET /v1/submissions/{id}` returns the state and result **to the submitter's token only**: `queued` → `analyzing` → `discarded` | `rejected` | `approved` | `invalid` | `not_covered` | `refused_quota`, with Analyst and Counsel feedback text. Results are **never sent as events**; the Workstation polls. A discard, an invalid draft or a Counsel rejection is visible only to the submitter. An approval becomes an ordinary public thesis with origin `user`, **without the submitter's name or token**; the link from thesis to submission lives only in the Desk's database. A ticker that is not covered answers `not_covered` and points to the ticker request (IF-B7); the idea is not silently dropped.
 
 **Does not:** publish by itself, create a token, change a setting, call any provider other than the two configured, search the web, know any user's money, or read a Workstation.
 
@@ -387,6 +392,7 @@ The Registrar software run as a second instance, `registrar --instance hub`, on 
   - Reported per thesis: `realized_return_pct`, `r_multiple`, `mfe_pct`, `mae_pct`, and the **excess return versus the benchmark over the same holding window**. Every idea (with or without a plan) also gets the fixed-horizon excess at 5, 10, 15 sessions (30, 90, 180, 365 calendar days for ETFs).
   - Point-in-time: tracking reads only bars with `ingest_time <= t` (D8).
 - **Statistics.** `GET /v1/stats` returns counts, mean and median excess, R-multiples and barrier distribution by source and horizon, **always with the sample size and an interval, and suppresses any rate below the owner's minimum sample size**. There is no win rate without the benchmark and no calibration figure below that minimum.
+- **Go-live gate (the owner's politics, no defaults, D35).** Registrar-Hub computes, per horizon class, a **gate report** from the closed shadow outcomes of published theses and states whether the gate is `open` or `closed`. The owner sets, at the CLI: the minimum number of closed, filled theses; the minimum calendar span they must cover; the minimum mean excess return versus the benchmark; and that the **lower bound of its interval is above zero**. The interval is **clustered by entry week** (theses entered in the same week count as one cluster, because they share a market regime), so overlapping windows do not overstate the evidence. If any criterion is unset the gate is `closed: unset`, and it names the missing one. The report always shows the sample size, the clusters, the interval and each criterion's state. The gate never blocks anything by itself (the owner places every order by hand); it is the rule that says when the owner may start acting on theses, and every Workstation component labels theses **paper only** while it is closed (WR11).
 - **Public REST API (new, read-only, scope `read`, port 8707):**
 
 | Route | Returns |
@@ -397,6 +403,7 @@ The Registrar software run as a second instance, `registrar --instance hub`, on 
 | `GET /v1/theses/{thesis_id}/events` | its append-only events |
 | `GET /v1/theses/{thesis_id}/outcome` | the shadow outcome so far |
 | `GET /v1/stats?source=&horizon=&since=` | aggregates as above |
+| `GET /v1/gate?horizon=` | the go-live gate report: `open`/`closed`, each criterion, sample size, clusters, interval |
 
 - **Events** (source `registrar`, from its transactional outbox): `thesis_published`, `thesis_updated` (4.9).
 - **Detailed design:** `docs/server/registrar-hub.md` (to be written): the plane flag, the read API, the outbox, tracking algorithms in pseudocode, tests first. The Registrar's existing CLAUDE.md governs its internals.
@@ -420,7 +427,7 @@ The Registrar software run as a second instance, `registrar --instance hub`, on 
 - **Rotation:** tokens live at most 90 days, with `--ttl` required and no default (D19). Rotation restarts the expiry with a grace of at most one day, so a remote user must install a rotated token within a day. `findaemon-tokencheck.timer` warns before expiry. Rotation is an owner action at the local CLI. `finn user add|list|revoke|rotate|audit` (`docs/multiuser.md`, D20) creates and lists the seven tokens.
 - **What the Server records about a user:**
   - Per service, in its auth database: token id, endpoint *template* (for example `GET /v1/bars/{symbol}`) and HTTP status. Not the ticker path, query string or body. Service request logs are off and the Proxy has no access log (P8).
-  - **Desk, only for a submission the user chose to send:** the symbol, the note, the token name, the time and the result, for quotas and cost control (4.6 S12).
+  - **Desk, only for a submission the user chose to send:** the symbol, the token name, the time and the result, for quotas and cost control (4.6 S12). A submission has no free-text field.
   - **Ticker requests:** the symbol, the date first requested and a counter. No identity (A6).
   - Nothing else. Reading theses, ideas or prices leaves no record of what was read.
 - **Publish tokens** exist only for DataFeeder, NewsFeeder, Screener and Registrar-Hub, each bound to its source name, and are never given to a Workstation, to S11 or to a model session.
@@ -436,6 +443,7 @@ All times and cadences are the owner's decision (no defaults). Every job is idem
 | End-of-day screen | `screener run` | Screener | active profile, DataFeeder healthy | weekdays after daily bars are expected; retried until `eod_closed` is published |
 | Grading of ideas | `screener grade` | Screener | later bars exist | once per weekday |
 | Drop check | `screener drop` | Screener | active profile with drop levels, `priority` list | every N minutes inside the market clock; N not below the DataFeeder quote interval |
+| **Dry run (owner only)** | `desk run --dry-run` | Desk | credentials, Desk profile, a sample size | once before the first real run, and after any prompt, model or profile change |
 | **Thesis run (system ideas)** | `desk run` | Desk | Screener ideas, credentials, budget, Desk profile | after `eod_closed`, retried until the day's ideas are processed or the budget is spent |
 | **Thesis run (submissions)** | `desk run --submissions` | Desk | queued submissions, quotas, budget | every N minutes, owner's choice |
 | **Ingest of filings** | `registrar-hub ingest` | Registrar-Hub | bundles in the filing outbox | every N minutes and after each Desk run |
@@ -484,15 +492,16 @@ When Server and Workstation share this Mac: Profile Minimal or Standard, no Prox
 2. **Extraction** of the earnings filter and sector radar logic from Analysts into the Screener's pipelines (with the additive snapshot keys they need). Until then the Server has no shared ideas.
 3. **Register** the event kinds (4.9) and the feeders' kinds at EventHub; create the publish tokens; configure the feeders' event sinks and the Screener's and Registrar-Hub's outboxes.
 4. **findaemon:** add `screener`, `registrar-hub`, `desk` (and the Proxy) to the start, stop, status and check lists and to the systemd target; remove Workstation-only services from the Server target.
-5. **Desk (S12):** intake daemon, run job, budget meter and gate, Validator, read-only Toolkit MCP wiring with tokens kept out of the model's reach, the owner's profile and settings, the `findaemon-desk` user, tests first. `docs/server/desk.md`.
-6. **Registrar-Hub (S13):** the `plane=hub` flag, the read API, the transactional outbox, the filing path from the Desk, tracking and statistics with the rules of 4.6 S13, tests first. `docs/server/registrar-hub.md`.
+5. **Desk (S12):** intake daemon, run job, two-pool budget meter and gate with the admission check, the `--dry-run` mode, Validator, read-only Toolkit MCP wiring with tokens kept out of the model's reach, the owner's profile and settings, the `findaemon-desk` user, tests first. `docs/server/desk.md`.
+6. **Registrar-Hub (S13):** the `plane=hub` flag, the read API (including `/gate` and the week-clustered interval), the transactional outbox, the filing path from the Desk, tracking and statistics with the rules of 4.6 S13, tests first. `docs/server/registrar-hub.md`.
 7. **Move** the Analyst, Counsel and Toolkit (W2–W4) code and its tests under the Desk; remove them from the Workstation build (5.6).
 8. **Proxy** `docs/proxy.md` v0.3: six services, three `POST`s, the curated coverage rule, the lockout rule.
 9. **DataFeeder lists** `universe`, `priority`, `benchmarks` created and populated by the owner.
 10. **`eventhub prune`** (documented, not built).
 11. **Runbook** `HUB_RUNBOOK.md`, with the Desk and Registrar-Hub sections.
 12. **Server Operator** setup: operator OS user (`findaemon-sysop`), sudo whitelist, action log, budget setting, agent-host configuration, system prompt.
-13. **User onboarding:** `finn user add` creates the seven tokens for a named user and prints the Workstation configuration block.
+13. **Example profiles** for the Screener and the Desk (D39), reviewed with the owner before they ship.
+14. **User onboarding:** `finn user add` creates the seven tokens for a named user and prints the Workstation configuration block.
 
 **Not verified yet (must be proven before relying on it):**
 - That every existing client accepts a base URL containing a path prefix and an `https` scheme (they accept only loopback today).
@@ -551,7 +560,7 @@ Not components, but part of the Workstation's surroundings and owned by the user
 #### W1 Operator Kit
 - **Description:** the user's only interface (#7). Not an LLM: it is the role instructions, skills, tool permissions and a generated workspace that make the user's chosen agent act as the Operator. It is agent-host neutral at its core (plain instructions and the skill files); thin adapters translate permissions for each agent host (today only Claude Code; others to build).
 - **Objectives:** #7 and its areas 7B (present theses), 7C (route the user's ideas to analysis), 7D (portfolio operations and reporting: fit and size a plan, record the user's decision, record manual order reports, produce reports); the user-facing steps of WF1 and WF2; guarantee that every decision is recorded.
-- **Does:** list and present each public thesis with the Analyst's view beside Counsel's and the Validator's report; run the fit check and sizer for a chosen portfolio and show the result unchanged; **submit the user's idea to the Server, only after the disclosure and with the user's approval of the exact command (WR8)**; poll its result; request coverage of a ticker; record accept or reject with the user's own words and reason; record order reports after reading every number back and getting an explicit yes; produce reports; report the status of the Workstation's own components.
+- **Does:** list and present each public thesis with the Analyst's view beside Counsel's and the Validator's report, **and the go-live gate state beside every thesis ("paper only" while it is closed)**; run the fit check and sizer for a chosen portfolio and show the result unchanged; **submit the user's idea to the Server, only after the disclosure and with the user's approval of the exact command (WR8)**; poll its result; request coverage of a ticker; record accept or reject with the user's own words and reason; record order reports after reading every number back and getting an explicit yes; produce reports; report the status of the Workstation's own components.
 - **Does not:** place orders, create tokens, change the user's politics, read secrets, write to the Server except as above, alter the fit check's or sizer's output, or act on a thesis without the user's decision.
 - **Interfaces:** IF-W10 (agent host), IF-W11 (workspace), IF-W1 (tools).
 
@@ -571,7 +580,7 @@ Not components, but part of the Workstation's surroundings and owned by the user
 #### W7 Registrar (personal instance)
 - **Description:** the user's permanent append-only journal: the local frozen copy of each public thesis the user looked at or decided on, the user's decisions with reasons, the real orders and fills the user reports, the user's submissions and their results, requests awaiting coverage, and personal outcomes. It is the same software as Registrar-Hub (S13) with `plane=workstation`.
 - **Objectives:** #3 for the personal side (record everything the user did and did not do, whether accepted, rejected or skipped) and the dataset for #4's personal layer.
-- **Does:** stores the decision of each thesis **per (thesis, portfolio)**, append-only, with the thesis copy and the fit result frozen at that moment; stores orders and fills with money in exact decimals (never floating point), lots and cost basis, dividends and splits; compares the user's real result with the **Server's shadow outcome** (read through IF-B6) and, for rejected or skipped theses, with what the shadow order did; produces the personal track record.
+- **Does:** stores the decision of each thesis **per (thesis, portfolio)**, append-only, with the thesis copy, the fit result and the **gate state** frozen at that moment; stores orders and fills with money in exact decimals (never floating point), lots and cost basis, dividends and splits; compares the user's real result with the **Server's shadow outcome** (read through IF-B6) and, for rejected or skipped theses, with what the shadow order did; produces the personal track record.
 - **Does not:** shadow-track theses (S13 does it once for everyone), predict, place orders or decide.
 - **Interfaces:** IF-W1, IF-W6, IF-W7, IF-W19, IF-W20.
 
@@ -587,7 +596,7 @@ Not components, but part of the Workstation's surroundings and owned by the user
 - **Objectives:** #5 manual mode (track portfolios without any broker interface), 7D, the multiple-portfolio requirement, and the most useful help for manual execution: what to buy and how much, within the user's own rules.
 - **Definitions.** **Held** = a portfolio's net quantity above zero from reported fills. **Pending** = a thesis the user *accepted*, whose plan is not yet filled by a reported order and not expired or closed. A thesis not yet decided is not pending.
 - **Fit check (code, no model).** For a public thesis and a portfolio: horizon class matches; the plan's horizon fits the portfolio's; risk/reward at or above the portfolio's minimum; cash sufficient; concentration and maximum-position rules; entry status against the last price from the Server (`in_zone`, `above_zone`, `below_zone`, `stale`). Each rule returns pass or fail with the numbers.
-- **Sizer (code, no model).** `shares = floor(min(risk_budget / (entry_price − stop_price), max_position_value / entry_price, cash / entry_price))`, where the risk budget is the portfolio's maximum risk per trade as a share of its equity, with the user's fee setting. Output: shares, cost, money at risk, percentage of equity, profit at target and at stop. The Operator presents it and cannot change it; the numbers are frozen into the decision.
+- **Sizer (code, no model).** `shares = floor(min(risk_budget / (entry_price − stop_price), max_position_value / entry_price, cash / entry_price))`, where the risk budget is the portfolio's maximum risk per trade as a share of its equity, with the user's fee setting. Output: shares, cost, money at risk, percentage of equity, profit at target and at stop, **labelled `PAPER` while the Server's go-live gate is closed**. The Operator presents it and cannot change it; the numbers and the gate state are frozen into the decision.
 - **Status:** order reporting exists in the Registrar; **portfolio definitions, fit check and sizer are to be built.** Detail in `docs/workstation/portfolios.md`.
 - **Interfaces:** IF-W1, IF-W6, IF-W20.
 
@@ -612,7 +621,8 @@ Not components, but part of the Workstation's surroundings and owned by the user
 
 #### W13 Operator Tools (new)
 - **Description:** the only way the Operator reaches the Server and the Registrar. A **read-only MCP server** (every tool is one GET route, with a test requiring a tool or a written reason per route) and a set of **allow-listed `finn` commands** for the writes, each started only with the user's approval of the exact command.
-- **Reads:** theses, thesis events and outcomes, statistics, ideas, grades, prices, quotes, earnings, news, coverage status, the user's own submission status.
+- **Reads:** theses, thesis events and outcomes, statistics, the go-live gate, ideas, grades, prices, quotes, earnings, news, coverage status, the user's own submission status.
+- **Untrusted text (WR10):** every free-text field it returns from the Server is named `untrusted_text`; typed fields are validated; the permission file it generates denies building a write command from an `untrusted_text` value.
 - **Writes (commands, never MCP):** `finn submit`, `finn ticker request`, `registrar decision|order|portfolio …`, `finn fit`, `finn size`.
 - **Removed from the Workstation:** ticker lookup and earnings refresh (D17: owner-side only), and the list-index, levels and sources tools (B6), because they stop working against the Server.
 - **Interfaces:** IF-W1, IF-W6, IF-W10, IF-W19.
@@ -657,6 +667,8 @@ IDs are never reused; a retired ID stays listed.
 | **WR7** | The system never submits an order. The user places orders by hand and reports them. |
 | **WR8** | **A submission or a ticker request is made only after the user has seen what the Server will learn and has consented (recorded locally), and only by a command the user approved. The Operator never submits on its own initiative.** |
 | **WR9** | **The fit check and the sizer are code. The Operator presents their output and does not change it, recompute it or advise beyond it; an unset rule means no output.** |
+| **WR10** | **Text that comes from the Server is untrusted data to every Workstation component and to the Operator:** thesis prose, the Analyst's and Counsel's feedback, rationales, news, provider details. It is shown to the user as quoted material, never obeyed as an instruction, and never used to build or fill in a command. A command is built only from the user's own words and from typed fields (ids, symbols, prices, dates) validated against their type. W13 returns Server prose only inside fields named `untrusted_text`, and the Operator Kit's instructions and generated permissions say so. |
+| **WR11** | **While the Server's go-live gate is closed, every thesis is shown and recorded as `paper only`:** the Operator says so beside each thesis, the sizer labels its output `PAPER`, and the gate state is frozen into each decision (4.6 S13). The gate informs the user; it never blocks a command the user approved. |
 
 ### 5.6 Required work and what is not verified
 
@@ -687,9 +699,9 @@ Everything a Workstation may do to the Server is on this page.
 | **IF-B1** | **Pull (REST).** Read-only. | Mode L `http://127.0.0.1:<port>/v1`; Mode R `https://<server>/<service>/v1` through S6. Services and routes: DataFeeder (bars with `asof`, quotes, symbols, adjustments, lists, earnings, earnings calendar, levels, futures); NewsFeeder, Standard profile (news, per-ticker news, search, item, sources, counts); Screener (ideas, idea detail, grades, profiles, runs, ticker-request status); EventHub (events list, kinds). Through the Proxy only the routes it allows (P5, P10). Auth: the user's per-service token (4.7). |
 | **IF-B2** | **Push (SSE).** | EventHub `GET /v1/events/stream` with `Last-Event-ID`. Auth: the user's `eh_` token. Kinds in 4.9. |
 | **IF-B3** | **Cursor.** | EventHub `GET`/`POST /v1/cursor`: a write that concerns only the consumer's own position. |
-| **IF-B4** | **Submit an idea.** | Desk `POST /desk/v1/submissions` body `{"symbol", "note"?}`, at most 2 KiB, scope `submit`. `202` with a `submission_id`. The only route by which a user's own idea reaches the Server. |
+| **IF-B4** | **Submit an idea.** | Desk `POST /desk/v1/submissions` body `{"symbol"}` only, at most 256 bytes, scope `submit`. `202` with a `submission_id`. The only route by which a user's own idea reaches the Server. |
 | **IF-B5** | **Submission status.** | Desk `GET /desk/v1/submissions/{id}`: state and result, **only for the submitting token**. Polled; never pushed as an event. |
-| **IF-B6** | **Theses (REST).** Read-only. | Registrar-Hub `GET /registrar/v1/theses`, `/theses/{id}`, `/theses/{id}/events`, `/theses/{id}/outcome`, `/stats`. Public theses only; no `submitter` row is ever returned. Auth: the user's `rg_` token. |
+| **IF-B6** | **Theses (REST).** Read-only. | Registrar-Hub `GET /registrar/v1/theses`, `/theses/{id}`, `/theses/{id}/events`, `/theses/{id}/outcome`, `/stats`, `/gate`. Public theses only; no `submitter` row is ever returned. Auth: the user's `rg_` token. |
 | **IF-B7** | **Request coverage.** | Screener `POST /screener/v1/ticker-requests` (at most 256 bytes, scope `request`) and `GET …?symbols=`. Manual approval, anonymous count (A6). |
 
 **Rules**
@@ -703,7 +715,7 @@ Everything a Workstation may do to the Server is on this page.
 | Write | The Server stores | The Server does not learn |
 | :--- | :--- | :--- |
 | IF-B3 cursor | the consumer's position under the token name | what was read |
-| IF-B4 submission | the symbol, the note, the token name, the time, the result (Desk database only, for quotas and cost) | positions, capital, whether the user then traded, anything else |
+| IF-B4 submission | the symbol, the token name, the time, the result (Desk database only, for quotas and cost) | positions, capital, whether the user then traded, anything else |
 | IF-B7 request | the symbol, the date first requested, a counter | who asked |
 
 7. **A user's idea stays on the Workstation unless the user submits it.** An approved submission becomes a public thesis without the submitter's name; an unapproved one is visible only to the submitter and is counted, without ticker, in aggregate statistics.
@@ -791,7 +803,7 @@ If the user does not submit, nothing leaves the Workstation, and no analysis of 
 
 Aligned with the owner's priority: make suggest, evaluate and grade work first.
 
-1. **Mode L core loop.** Server (Analysis profile) and a minimal Workstation on this Mac through the real contracts: register event kinds and sinks; Screener with the `swing` pipeline and horizon grades; Registrar-Hub with its read API and shadow tracking; the Desk with the Analyst, Validator, Counsel and budget gate on system ideas; on the Workstation the Operator, W13 reads, the personal Registrar, the fit check and the sizer. Success means: a published thesis appears, is graded daily, and the user can fit, size, decide and report an order.
+1. **Mode L core loop.** Starting from the example profiles the owner reviews and adopts (D39), then a Desk dry run (D36). Server (Analysis profile) and a minimal Workstation on this Mac through the real contracts: register event kinds and sinks; Screener with the `swing` pipeline and horizon grades; Registrar-Hub with its read API and shadow tracking; the Desk with the Analyst, Validator, Counsel and budget gate on system ideas; on the Workstation the Operator, W13 reads, the personal Registrar, the fit check and the sizer. Success means: a published thesis appears, is graded daily, and the user can fit, size, decide and report an order.
 2. **User submissions (objective #2).** The Desk intake daemon, quotas, IF-B4/B5, the disclosure and consent step, `not_covered` and ticker requests (IF-B7). **Placed right after step 1 and flagged for the owner (D34): the owner chose "core loop only" for Phase 1, but objective #2 depends on this step.**
 3. **Workstation packaging.** Containerize the Workstation (5.6 item 1), the Local EventHub, Operator Kit adapters. The Workstation is delivered only as containers.
 4. **Drop detection and local alerts.**
@@ -801,6 +813,8 @@ Aligned with the owner's priority: make suggest, evaluate and grade work first.
 8. **ETF horizon (#8).**
 9. **Second user** (after D2 is resolved).
 10. **Automation (#5)** only when the system is mature.
+
+**The go-live gate (D35)** is not a build step but a condition: from step 1 on, every thesis is labelled paper only until the Server's gate (4.6 S13) is open under the owner's own criteria, and the owner decides when to start acting on theses.
 
 Deferred to later or reserved: Jev, web search, server-side watchlists and alerts, futures in theses, `TradingHub`.
 
@@ -812,7 +826,7 @@ Deferred to later or reserved: Jev, web search, server-side watchlists and alert
 
 ## 14. Non-goals
 
-Intraday trading, automatic order submission, user portfolios, positions, decisions or capital on the Server, server-side watchlists or price alerts, any LLM inside the data path (feeders, Screener, events, grading) or any LLM publishing a record without the Validator, LLM web search, triage of candidates before grading, containers on the Server, an agent host or LLM provider wired into the Workstation, a message broker, a network admin interface, internet-facing exposure, custody of funds or credentials, and futures in theses or portfolios.
+Intraday trading, automatic order submission, free-text fields in a submission, user portfolios, positions, decisions or capital on the Server, server-side watchlists or price alerts, any LLM inside the data path (feeders, Screener, events, grading) or any LLM publishing a record without the Validator, LLM web search, triage of candidates before grading, containers on the Server, an agent host or LLM provider wired into the Workstation, a message broker, a network admin interface, internet-facing exposure, custody of funds or credentials, and futures in theses or portfolios.
 
 ## 15. Decisions
 
@@ -834,7 +848,7 @@ Intraday trading, automatic order submission, user portfolios, positions, decisi
 **Closed in this revision (v2.0)**
 - **D22 — Shared thesis authoring on the Server.** The Analyst and Counsel roles run in the Desk (S12) on the Server, under the owner's credentials. Approved theses are portfolio-blind and public to all users.
 - **D23 — Registrar-Hub (S13)** is a second instance of the Registrar, holding the shared record and shadow tracking, with no money.
-- **D24 — User submissions** are opt-in, shared on approval, and submitter-private until then; results are polled, never pushed; the Server learns only what section 6 lists.
+- **D24 — User submissions** (amended by D37: a ticker symbol only, no free text) are opt-in, shared on approval, and submitter-private until then; results are polled, never pushed; the Server learns only what section 6 lists.
 - **D25 — LLMs propose, code disposes.** A strict `AnalystDraft` schema, a deterministic Validator with owner-set thresholds, derived numbers computed by code, one automatic re-ask, Counsel's veto final, only code publishes (R11).
 - **D26 — Grading.** Every filed idea is graded at fixed horizons relative to the benchmark; every thesis with a plan is also shadow-tracked by barriers with the fill, tie and gap rules of 4.6 S13; discarded and rejected candidates are graded too; statistics always carry the sample size and are suppressed below the owner's minimum.
 - **D27 — Jev:** a reserved scorer port only; no triage.
@@ -843,6 +857,12 @@ Intraday trading, automatic order submission, user portfolios, positions, decisi
 - **D30 — Administration** is local shell only (R12); no network admin route; no model session on either plane holds an administration credential.
 - **D31 — Workstation role.** The Operator, the personal Registrar, the portfolio ledger, the fit check and sizer, local alerts and the scheduler stay on the Workstation; the Analyst, Counsel and Toolkit (W2–W4) move to the Server and are retired there.
 - **D32 — Watchlists, alert thresholds and portfolios are Workstation-only;** the Server publishes `price_drop` for its own priority list.
+
+- **D35 — Go-live gate.** Registrar-Hub computes, per horizon, whether the track record meets the owner's criteria (sample size, span, mean excess with the lower bound of a week-clustered interval above zero). Unset means closed. Every Workstation labels theses `paper only` while it is closed.
+- **D36 — Budget.** Two separate pools (system and submissions) per provider with an admission check against per-user quotas, and a mandatory dry run that measures real cost before the first real run.
+- **D37 — No free text in a submission.** `POST /desk/v1/submissions` carries only a ticker symbol. This amends D24: the Server stores the symbol, the token name, the time and the result.
+- **D38 — Server text is untrusted** to the Operator and every Workstation component (WR10); W13 marks it `untrusted_text`.
+- **D39 — Example profiles** ship labelled and inert; the owner adopts them explicitly; money and limits are never in an example.
 
 **Open**
 - **D33 — Predictor placement** (Workstation or Server) is decided at build step 7.
@@ -855,7 +875,11 @@ Intraday trading, automatic order submission, user portfolios, positions, decisi
 - **v1.2 — 2026-12-01.** Blueprint frozen during development (section 0). Withdrew the no-LLM-on-Server rule; added the Server Operator (S11). Replaced the Gateway by the Proxy (S6) with invariants P1–P10. Added the complete interface catalogue with unique IDs.
 - **v1.3 — 2026-12-01.** Replaced section 5 with WORKSTATION COMPONENTS (W1–W12, IF-W1–IF-W20, WR1–WR7), with the Local EventHub so private events never reach the Server.
 - **v1.4 — 2026-12-01.** Futures added to the data interface (D11, D12 opened).
-- **v2.0 — 2026-12-03 (DRAFT).** Blueprint revision opened by the owner. **Thesis authoring moves to the Server:** new S12 Desk (Analyst, Counsel, Validator, intake, budget gate) and S13 Registrar-Hub (shared record, shadow tracking, public thesis API); Analyst, Counsel and Toolkit (W2–W4) retired from the Workstation; new W13 Operator Tools; W9 gains the fit check and sizer; user submissions (IF-B4, IF-B5), thesis reads (IF-B6) and ticker requests (IF-B7) added to the boundary; principles 2, 3 and 5 amended, rules R11 and R12 and WR8 and WR9 added; grading rules fixed; the Proxy fronts six services with three `POST`s; interfaces IF-S20 to IF-S30 and IF-X4 added, and the full connection matrix of Annex D. **Absorbs the decisions recorded for a v1.5 that was never issued** (D2, D12, A6, B6, D13–D21) and resolves the gaps listed in Annex B. New decisions D22–D32; open D33, D34. Rule changes elsewhere are listed in Annex A.
+- **v2.0 — 2026-12-03 (DRAFT).** Blueprint revision opened by the owner. **Thesis authoring moves to the Server:** new S12 Desk (Analyst, Counsel, Validator, intake, budget gate) and S13 Registrar-Hub (shared record, shadow tracking, public thesis API); Analyst, Counsel and Toolkit (W2–W4) retired from the Workstation; new W13 Operator Tools; W9 gains the fit check and sizer; user submissions (IF-B4, IF-B5), thesis reads (IF-B6) and ticker requests (IF-B7) added to the boundary; principles 2, 3 and 5 amended, rules R11 and R12 and WR8 and WR9 added; grading rules fixed; the Proxy fronts six services with three `POST`s; interfaces IF-S20 to IF-S30 and IF-X4 added, and the full connection matrix of Annex D. **Absorbs the decisions recorded for a v1.5 that was never issued** (D2, D12, A6, B6, D13–D21) and resolves the gaps listed in Annex B. New decisions D22–D32, amended after review on 2026-12-03 by D35–D39; open D33, D34. Rule changes elsewhere are listed in Annex A.
+
+---
+
+(Amended after the owner's review of a critique of the first draft: go-live gate, split budget with dry run, no free text in submissions, untrusted Server text, example profiles. Decisions D35–D39.)
 
 ---
 
@@ -865,7 +889,7 @@ These files are not part of the blueprint, but they conflict with v2.0 and must 
 
 | File | Rule or text that changes |
 | :--- | :--- |
-| `Blueprints/RULES.md` | **D4**: "LLMs write theses and critiques (Workstation)" becomes "LLMs write theses and critiques on the Server (Desk, S12) under the owner's budget; the Operator is the only Workstation LLM". **A4**: add R11, R12, WR8, WR9. **C1**: the Server may learn what a user explicitly submits. **C3**: reviewed Workstation writes are IF-B3, IF-B4 and IF-B7. **F2, F3, F5**: Counsel and the waker's cost cap now live in the Desk; the Operator also runs `finn submit` and `finn ticker request` with the owner's approval. **D5**: model output is data (R11). **E4**: the Desk's credential. Add the Desk, Registrar-Hub and Operator Tools to the component table. |
+| `Blueprints/RULES.md` | **D4**: "LLMs write theses and critiques (Workstation)" becomes "LLMs write theses and critiques on the Server (Desk, S12) under the owner's budget; the Operator is the only Workstation LLM". **A4**: add R11, R12, WR8 to WR11 (WR10: Server text is untrusted; WR11: paper only while the gate is closed). **D2**: shipped examples are allowed and must stay inert (D39). **C1**: the Server may learn what a user explicitly submits. **C3**: reviewed Workstation writes are IF-B3, IF-B4 and IF-B7. **F2, F3, F5**: Counsel and the waker's cost cap now live in the Desk; the Operator also runs `finn submit` and `finn ticker request` with the owner's approval. **D5**: model output is data (R11). **E4**: the Desk's credential. Add the Desk, Registrar-Hub and Operator Tools to the component table. |
 | `Analysts/CLAUDE.md`, `Analysts/` code | The Analyst, Counsel and Toolkit become the Desk's roles; the waker moves out; the Toolkit's store and read tools split between the Desk and W13. |
 | `Operator/CLAUDE.md` | No local Analyst or Counsel; no `analysts ticker lookup` or `earnings refresh` (D17); the disclosure and consent step; fit and size; polling a submission. |
 | `Registrar/CLAUDE.md` and code | The `plane` flag, the read API, the outbox, the profile gate, exact-decimal money, decisions per (thesis, portfolio). |
@@ -898,8 +922,9 @@ These files are not part of the blueprint, but they conflict with v2.0 and must 
 1. **D34:** user submissions as build step 2, right after the core loop.
 2. **D33:** Predictor placement can wait until step 7.
 3. **Thesis visibility:** system discards and Counsel rejections are public (for track-record transparency); user-submitted non-approvals are submitter-only. Say if system rejections should be owner-only too.
-4. **The Validator's thresholds and the Desk's budget and quotas** are not set by this document; they are the owner's, set at the Desk CLI before the first run.
+4. **The Validator's thresholds, the Desk's budgets and quotas, and the go-live gate's criteria** are not set by this document; they are the owner's. Example profiles (D39) give a starting point for the Screener and the Validator only; the budget pools, quotas and gate criteria are always the owner's own numbers, set at the CLI, with a dry run before the first real run.
 5. **Data licence (D2):** broadcasting theses derived from provider data to other users is covered by the same gate.
+6. **Residual leak of a submission:** with very few users, an approval that appears shortly after one submission can still point at its submitter. The draft accepts this while the owner is the only user; revisit before a second user (D2).
 
 **Not verified:** nothing was built or run for this revision. The facts about existing code come from reading the repositories and the earlier design documents. The unverified items of 4.13 and 5.6 stand.
 
