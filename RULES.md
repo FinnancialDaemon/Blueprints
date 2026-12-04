@@ -93,10 +93,10 @@ Done: this file (2026-12-03). Not yet amended, and conflicting with v2.0 where n
 
 | File | What conflicts with v2.0 |
 | :--- | :--- |
-| `Analysts/CLAUDE.md` and code | the Analyst, Counsel, Toolkit and Waker are Workstation components; the Server has no LLM in a data path |
-| `Operator/CLAUDE.md` | a local Analyst and Counsel, `analysts ticker lookup` and `earnings refresh` (D17), no disclosure or consent step, no fit check or sizer |
-| `Registrar/CLAUDE.md` and code | no `plane` flag, read API or transactional outbox; no profile gate; money and decisions not yet per (thesis, portfolio) in exact decimals |
-| `InfraSetup` (`agents/operator.md`, `bin/findaemon`, `deploy/systemd`, `backup.sh`) | the Server Operator prompt and OS users; no Desk, Registrar-Hub or Screener service; Workstation services and the Workstation Registrar dump on the Server |
+| `Analysts/CLAUDE.md` | **amended 2026-12-04** (v2.0 target block, branch `v2-rules`, not merged); the code is still v1.4 and the split is not done |
+| `Operator/CLAUDE.md` | **notice added 2026-12-04** (no behaviour change until W13 exists; edited in `Analysts/deploy/operator_workspace/CLAUDE.md` and copied); the full rewrite waits for W13 |
+| `Registrar/CLAUDE.md` | **amended 2026-12-04** (v2.0 target block: planes, Hub API, guard, gate, outbox; branch `v2-rules`); the code is still v1.4 |
+| `InfraSetup` (`agents/operator.md`, `CLAUDE.md`, `AGENTS.md`) | **amended 2026-12-04** (branch `v2-rules` off `install-profiles`); `bin/findaemon`, `deploy/systemd`, `backup.sh` and `gen_opencode_config.sh` still v1.4 |
 | `docs/proxy.md` | **amended 2026-12-04 (v0.3)**: six services, three `POST`s, P10, P11 |
 | `docs/server/`, `docs/workstation/`, `multiuser.md`, `install-profiles.md`, ticker plan | **amended 2026-12-04**: `desk.md`, `registrar-hub.md` and `operator-tools.md` written; each older document carries a v2.0 amendment block (install-profiles describes unchanged InfraSetup code) |
-| `rules/components/*` | snapshots of the files above; refresh with `rules/refresh.sh` after each is amended |
+| `rules/components/*` | **refreshed 2026-12-04** from the amended files above; refresh again after each merge |
