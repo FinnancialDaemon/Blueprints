@@ -52,5 +52,9 @@ Recorded from the owner's interview answers. They are in `design_v2.0_DRAFT.md` 
 | D37 | Free text in a submission | **None.** The note field is dropped. | `POST /desk/v1/submissions` carries only a ticker symbol (256 bytes); no user-authored text reaches the Server. Amends D24. |
 | D38 | Server text on the Workstation | **Untrusted data** (WR10). | W13 returns prose only in `untrusted_text`; commands are built from typed fields and the user's own words. |
 | D39 | Setup burden of "no defaults" | **Labelled, inert example profiles** for the Screener and the Validator. | Adopted explicitly with `profile use`; budgets, quotas and gate criteria are never in an example. |
+| D40 | Can a thesis be filed after the fact? | **No.** Late-filing guard. | Registrar-Hub rejects bundles older than the owner's `max_filing_lag_sessions` (no default) and lets a shadow order fill only on sessions after receipt; rejections are append-only. |
+| D41 | Approval of write commands | **Exact-command approval and audit (WR12).** | Approval, exact command and the user's quoted words are logged in the personal Registrar before the command runs (fail closed); enforcement is the agent host's prompt, the log is evidence; the Operator Kit adapters must implement it per host. |
+
+**Trade-offs accepted by the owner (2026-12-03):** no private analysis (Analyst and Counsel only on the Server); grading is Server-only, so an idea never submitted is not graded; portfolio-aware judgment is deterministic only (fit check and sizer); a submission discloses a ticker. Dismissed: a note about the `yahoo` futures adapter's terms (the owner will use it regardless).
 
 **Open:** D33 Predictor placement (decide at build step 7). D34 confirm user submissions as build step 2. Also confirm that system discards and Counsel rejections are public (draft Annex C).
