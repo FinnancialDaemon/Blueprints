@@ -1,9 +1,17 @@
 # Screener (S5), component design
 
-**Authority:** `design.md` v1.4 section 4.6 S5, 4.4 (R1-R10), 4.5 (IF-S3, S6-S9), 4.8, 4.9, section 10 (WF2, drop). This document adds detail and changes nothing there. Where the blueprint is silent, ambiguous or contradicted by a real repo, the item is listed in `README.md` ("Gaps") and marked **[GAP-n]** here.
+**Authority:** `design.md` v2.0 section 4.6 S5, 4.4 (R1-R10), 4.5 (IF-S3, S6-S9), 4.8, 4.9, section 10 (WF2, drop). This document adds detail and changes nothing there. Where the blueprint is silent, ambiguous or contradicted by a real repo, the item is listed in `README.md` ("Gaps") and marked **[GAP-n]** here.
 **Status:** design v0.1, 2026-12-02. Nothing is built. No repo exists yet.
 **Marks:** **PENDING A6** (ticker requests, `docs/plan_ticker_requests_and_coverage.md` Part A), **PENDING D2** (data licence), **[GAP-n]** (see README). Every PENDING item states the recommended default; nothing marked PENDING may be built before the owner answers.
 **Evidence convention:** `repo/path:line` are read-only checks made on 2026-12-02 against the repos under `/Users/<user>/FinnancialDaemon/`.
+
+**v2.0 amendment (Annex A, 2026-12-04).** Read these points with the sections below; where they differ, `design.md` v2.0 wins.
+1. **Consumers.** The Desk (S12) reads `GET /v1/ideas` and `/v1/ideas/{id}` with a `read` token (IF-S23) and processes each idea at most once per profile hash; Registrar-Hub reads `/v1/grades` and `/v1/runs` for the benchmark list and calendar anchor (IF-S28). Neither is a Workstation, and neither crosses the Proxy.
+2. **Ideas are not theses.** The Screener grades **its own** ideas (D9); barrier-based grading of a concrete plan and every thesis is the Hub's job. The Screener never writes a thesis, a plan or a verdict, and calls no model.
+3. **Ticker requests (IF-B7) are adopted, not PENDING A6.** `POST /v1/ticker-requests` (scope `request`, at most 256 bytes) and `GET /v1/ticker-requests?symbols=` are in the blueprint; the Proxy lets exactly these through (`docs/proxy.md` SC8 and SC9). The token id is never written or audited on this route.
+4. **Not exposed through the Proxy:** the Screener's coverage route (B6 "derived later") is not defined yet.
+5. **Extraction from Analysts** (earnings filter, sector radar; design 4.13 item 2) is still required, but the Analysts code it comes from moves to the Desk/W13 under Annex A; extract by copy first, never by import.
+6. **Profiles.** Example profiles must stay inert (D39): shipped with unset thresholds or clearly labelled and not active by default.
 
 ---
 

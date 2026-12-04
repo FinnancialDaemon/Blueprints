@@ -200,12 +200,14 @@ Note: `GET /datafeeder/v1/bars/{symbol}` and `GET /datafeeder/v1/bars` do not co
 | unknown prefix | 404 | `not_found` |
 | upstream daemon down or not answering | 502 or 504 | `upstream_unavailable` |
 | request body where none is allowed, or over the route's cap | 413 | `body_not_allowed` |
-| source address blocked by P11 | 429 | `source_blocked` (with `Retry-After`) |
-| too many open streams from one address | 429 | `rate_limited` |
+| malformed request, `Transfer-Encoding`, duplicate `Content-Length`, `Expect`, oversize line or query | 400 | `bad_request` |
+| source address over a per-address limit, including the P11 upstream-401 rule | 429 | `rate_limited` (with `Retry-After`) |
+| too many open streams | 429 | `too_many_streams` (the code EventHub itself uses) |
+| internal Proxy fault | 500 | `internal_error` |
 
 All other responses, including every 4xx and 5xx a service produces, are passed through unchanged.
-8. **Coverage rule (P10).** For `lists/{name}` the Proxy compares `name` with the three public list names; any other name is `route_not_allowed`. The Proxy looks at no other part of a request or response. **The Proxy refuses to start with `coverage.mode` unset**, and the only value defined in this version is `curated`.
-9. **Lockout rule (P11).** The Proxy counts, per source address, upstream responses of 401 (any service). After **5 in 60 seconds** it stops forwarding that address for a block window and answers `source_blocked`. The counter and the block live in the Proxy's memory only (no token, path or body is kept) and one address never affects another. The reason: EventHub's failed-token lockout is per address, so without this rule one bad caller behind a shared address could lock every Workstation out of the hub. Block window: see O2.
+8. **Coverage rule (P10).** For `lists/{name}` the Proxy compares `name` with the three public list names; any other name is `route_not_allowed`. **On NF2 and NF3 the `list` query parameter, when present, must name a public list** (every occurrence is checked, names and values after percent-decoding, exact and case-sensitive); this is the only place the Proxy reads a query string. The Proxy looks at no other part of a request or response. **The Proxy refuses to start with `coverage.mode` unset**, and the only value defined in this version is `curated`.
+9. **Lockout rule (P11).** The Proxy counts, per source address, upstream responses of 401 (any service). After **5 in 60 seconds** it stops forwarding that address for a block window and answers `rate_limited` for the rest of the window. The counter and the block live in the Proxy's memory only (no token, path or body is kept) and one address never affects another. The reason: EventHub's failed-token lockout is per address, so without this rule one bad caller behind a shared address could lock every Workstation out of the hub. The window and the threshold are required configuration (O2).
 
 ## 7. What the Workstation side must do to use this interface
 
@@ -250,7 +252,7 @@ Product and configuration (`finnproxy` on `h11`, D13); certificate source; which
 - `lists/universe`, `lists/priority`, `lists/benchmarks` cross and any other name, `lists`, `levels` and `sources` are refused;
 - the three `POST`s accept their caps and refuse the next byte; no other `POST` crosses;
 - a token of one user cannot read another token's submission (the Desk answers 404; verified end to end);
-- the 6th 401 in a minute from one address is refused with `source_blocked` and a second address is unaffected;
+- the 6th 401 in a minute from one address is refused with `rate_limited` and a second address is unaffected;
 - the Proxy refuses to start with `coverage.mode` unset;
 - SSE survives 60 seconds idle;
 - no path or query string appears in any Proxy log.
@@ -258,7 +260,7 @@ Product and configuration (`finnproxy` on `h11`, D13); certificate source; which
 ## 10. Open items for the owner
 
 - **O1: health routes of the Desk and Registrar-Hub.** DS1 and RG1 are public by analogy with the other services. The blueprint names only IF-B4 to IF-B6. Confirm they stay public or drop them (a Workstation then checks them only by a first real call).
-- **O2: P11 block window and counting.** Blueprint P11 says "stops forwarding" without a duration. Proposed: 5 minutes, then the counter resets; owner-set, no default in code (the Proxy refuses to start without it, like `coverage.mode`). Behind a shared address (a household or an office) the block hits everyone there; accepted by P11.
+- **O2: P11 duration.** Blueprint P11 says "stops forwarding" without a duration. `docs/server/proxy.md` section 8 stops forwarding for the rest of the one-minute window, with the threshold (`per_ip_auth_failures_per_minute`, blueprint value 5) as required configuration. Behind a shared address (a household or an office) the block hits everyone there; accepted by P11.
 - **O3: stream cap "per user" (P6).** The Proxy validates no token (P7), so it has no user identity. This version caps per source address; a true per-user cap would need the Proxy to read the token's name, which P7 says it does not do. Confirm.
 - **O4: `GET /screener/v1/coverage`.** B6 plans it ("derived later"). Not allowed until the Screener has it and a spec revision lists it.
 - **Resolved since v0.2:** O1 (symbols outside `universe`) is answered by IF-B7 (SC8, SC9) and the `not_covered` result (DS3); O2 (`levels` and `lists` exposure) is answered by B6 and P10 (section 5).

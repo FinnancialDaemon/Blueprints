@@ -1,13 +1,26 @@
-# Server component designs (S5, S6, S10, S11): index, order, gaps
+# Server component designs (S5, S6, S10, S11, S12, S13): index, order, gaps
 
-**Status:** v0.1, 2026-12-02. Detailed designs of the Server components that are not built yet. They add detail to `design.md` v1.4 (frozen, not edited) and to `docs/proxy.md` v0.2; where they differ, the blueprint wins and the difference is listed under "Gaps". Nothing here is applied to the blueprint.
+**Status:** v0.2, 2026-12-04 (amended for blueprint v2.0, Annex A; v0.1 was 2026-12-02). Detailed designs of the Server components that are not built yet. They add detail to `design.md` v2.0 (frozen, not edited) and to `docs/proxy.md` v0.3; where they differ, the blueprint wins and the difference is listed under "Gaps". Nothing here is applied to the blueprint.
 
 | File | Component | What it fixes |
 | :--- | :--- | :--- |
 | `screener.md` | S5 Screener, port 8705 | process model, settings, hashed profile schema, full DDL, REST routes with shapes and errors, the `run` / `grade` / `drop` algorithms in pseudocode, outbox, exact event payloads, CLI, failure and idempotency tables, tests first. Ticker requests marked **PENDING A6** |
 | `proxy.md` | S6 Proxy | product (recommended: small Python `finnproxy`), `proxy.toml`, allow-list implementation and matching algorithm, `list` query rule, TLS, token pass-through, SSE, rate limits, error shapes, process model, Mac / Ubuntu / WSL without containers, tests first. Coverage exposure **PENDING B6** (required config key) |
 | `server-operator.md` | S11 Server Operator | modes (Operate, Setup), command tiers and the sudo whitelist, approval flow, budget cap, credential custody, provider-agnostic host interface (`sysop-exec`), hash-chained action log, "never" list, prompt and skill outline, tests |
-| `runbook-outline.md` | S10 Runbook | structure and content rules of `InfraSetup/docs/HUB_RUNBOOK.md`: per-component sections, start/stop, backup/restore, tokens, `finn user` onboarding, Remote mode, 21 incident cases |
+| `desk.md` | **S12 Desk, port 8706 (new in v2.0)** | two-process model, the `desk` database and roles, intake routes and quota, the run pipeline, budget gate, admission check and dry run, closed `AnalystDraft` and verdict schemas, Validator rule table V1 to V12, the filing outbox, credential custody, tests first |
+| `registrar-hub.md` | **S13 Registrar-Hub, port 8707 (new in v2.0)** | the `plane=hub` flag, roles, append-only tables, ingest with the late-filing guard, shadow tracking in pseudocode, statistics and the week-clustered go-live gate, read API, outbox, tests first |
+| `runbook-outline.md` | S10 Runbook | structure and content rules of `InfraSetup/docs/HUB_RUNBOOK.md`: per-component sections (Desk and Registrar-Hub added in v2.0), start/stop, backup/restore, seven tokens, `finn user` onboarding, Remote mode, 30 incident cases |
+
+## v2.0 status of the gap list
+
+The numbers below are the `GAP-n` of the table after this section, written against v1.4. `design.md` v2.0 Annex B is the authority on which are closed; this table does not restate each row.
+
+| Status in v2.0 | Gaps |
+| :--- | :--- |
+| Closed in `design.md` | 1 to 10, 12 to 25, 27, 30, 32 to 35, 37, 38, 41, 43, 44, 46, 47 (section references in Annex B) |
+| Open, for the build | 11 (earnings filter and radar snapshot keys), 26 (`doctor` and kinds), 28 (EventHub lockout, mitigated by P11), 29 (stream caps), 36 (sudo whitelist, needs a Linux host), 39 (`eventhub prune`), 40 (`findaemon` changes), 42 (rotation grace; now **seven** tokens), 45 (watch-filtered seeded kinds) |
+| Closed by this amendment | 31 (proxy error codes: recorded in `docs/proxy.md` v0.3 section 6 rule 7) |
+| New open items | `desk.md` section 12 (O1 to O5), `registrar-hub.md` section 11 (O1 to O5), `docs/proxy.md` section 10 (O1 to O4) |
 
 ## Dependency order (follows `design.md` section 12)
 
@@ -20,7 +33,9 @@ owner actions (no code): lists universe/priority/benchmarks in DataFeeder; Event
    2. findaemon + units for `screener` (4.13 item 4)           needs 1
    3. Runbook S10 (sections for existing components first)     needs only existing repos; Screener/Proxy sections need 1 and 5
    4. Server Operator S11                                      needs 3 (the runbook it reads) and 2 (`findaemon` it drives)
-   5. Proxy S6 + `finn user` onboarding script                 needs 1 (final Screener route set and idea_id format), B6 and A6 answers,
+   5. Desk S12 (step 5 of design 12; after the Screener) and Registrar-Hub S13 (step 6): see `desk.md` and `registrar-hub.md`;
+      the Desk needs the Hub's filing path (IF-S24), so build the ingest side of the Hub first
+   6. Proxy S6 + `finn user` onboarding script                 needs 1 (final Screener route set and idea_id format), B6 and A6 answers,
                                                                D2 resolved before a second user is served
 ```
 S11 and the Proxy depend on nothing in the data path and nothing depends on them (R7). The Screener is the only new component on a critical path (DataFeeder).

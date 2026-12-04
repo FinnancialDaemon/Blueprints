@@ -1,6 +1,6 @@
 # Server Operator (S11), component design
 
-**Authority:** `design.md` v1.4 section 4.6 S11, 4.5 (IF-S13 to IF-S19), 4.3 ("S11 is part of every profile but inactive until the owner supplies an LLM credential and a budget"), 4.10, 4.12, section 8, decision D4, section 13 ("Scheduled Server Operator runs": reserved). RULES A4, D4, E4, F1, F6, F7. This document adds detail and changes nothing there.
+**Authority:** `design.md` v2.0 section 4.6 S11 (with its v2.0 amendment), 4.5 (IF-S13 to IF-S19), 4.3 ("S11 is part of every profile but inactive until the owner supplies an LLM credential and a budget"), 4.10, 4.12, section 8, decision D4, section 13 ("Scheduled Server Operator runs": reserved). RULES A4, D4, E4, F1, F6, F7. This document adds detail and changes nothing there.
 **Status:** design v0.1, 2026-12-02. Nothing is built.
 **Marks:** **[GAP-n]** items are in `README.md`. **PROPOSAL** marks a design choice that goes beyond what the blueprint fixes; the blueprint-conforming minimum is always stated next to it.
 **Evidence convention:** `repo/path:line` are read-only checks of 2026-12-02 under `/Users/<user>/FinnancialDaemon/`.
@@ -9,7 +9,7 @@
 
 ## 1. What it is
 
-An LLM agent **session** on the Server machine that diagnoses, sets up and operates S1-S9 on the owner's request, using the owner's own LLM credential. It is not a daemon, has no listener (R5, P9), sits in no data path (principle 3, RULES D4), is on demand only in this version (IF-S17, section 13), and nothing depends on it (4.3). It reads the runbook (S10) and acts through the supervisor (S8) and the components' own CLIs.
+An LLM agent **session** on the Server machine that diagnoses, sets up and operates S1-S10, S12 and S13 on the owner's request (v2.0: the Desk and Registrar-Hub are operated, never their credentials, budgets, quotas or profiles), using the owner's own LLM credential. It is not a daemon, has no listener (R5, P9), sits in no data path (principle 3, RULES D4), is on demand only in this version (IF-S17, section 13), and nothing depends on it (4.3). It reads the runbook (S10) and acts through the supervisor (S8) and the components' own CLIs.
 
 It is **inactive** until all of these exist: (1) an LLM credential file, (2) a budget, (3) its own OS user (Linux/WSL), (4) the sudo whitelist (Linux/WSL), (5) the action log location, (6) an adopted prompt and agent-host configuration. Missing any one: `server-operator start` refuses and says which. The Server runs unchanged either way (R7).
 
@@ -81,11 +81,11 @@ Commands are matched by exact argv shape, never by substring. Tier A runs withou
 
 | Command (argv shape) | Purpose | Evidence |
 | :--- | :--- | :--- |
-| `findaemon status [events\|data\|news\|screener\|proxy]` | process, health, port, instance | `InfraSetup/bin/findaemon:2-12` |
+| `findaemon status [events\|data\|news\|screener\|registrar-hub\|desk\|proxy]` | process, health, port, instance | `InfraSetup/bin/findaemon:2-12` |
 | `findaemon check` | PASS / WARN / FAIL / SKIP rows | `InfraSetup/bin/findaemon:10` |
 | `findaemon pg status` | PostgreSQL state | `InfraSetup/bin/findaemon:11` |
 | `curl -s -m 5 http://127.0.0.1:<port>/v1/health` for ports 8701, 8703, 8704, 8705 (no flags other than `-s -m N`) | public health | design 4.12; `DataFeeder/docs/datafeeder_api.md:23` |
-| `<component> status` for `eventhub`, `datafeeder`, `newsfeeder`, `screener`, `finnproxy` | the components' read-only status | `EventHub/src/eventhub/cli.py:239` |
+| `<component> status` for `eventhub`, `datafeeder`, `newsfeeder`, `screener`, `registrar --instance hub`, `desk`, `finnproxy` | the components' read-only status | `EventHub/src/eventhub/cli.py:239` |
 | `systemctl status\|is-active\|is-enabled\|show <findaemon-unit>`; `systemd-analyze security <unit>` | unit state | `InfraSetup/docs/deploy_ubuntu.md:223` |
 | `journalctl -u <findaemon-unit> -n <N<=500> --no-pager [--since <ISO>]` | logs (IF-S15) | `InfraSetup/deploy/systemd/*.service` (`StandardOutput=journal`) |
 | read a file under `$FINDAEMON_HOME/<component>/instances/*/logs/` and under `$FINDAEMON_HOME/logs/operator/`; read the runbook and `AGENT_PLAYBOOK.md` | logs, instructions (IF-S15, S16) | design 4.10 |
@@ -117,7 +117,7 @@ The blueprint's Operate row says the Operator "may do `findaemon status/check/st
 findaemon-sysop ALL=(root) NOPASSWD: /usr/bin/systemctl start findaemon-datafeeder.service
 findaemon-sysop ALL=(root) NOPASSWD: /usr/bin/systemctl stop findaemon-datafeeder.service
 findaemon-sysop ALL=(root) NOPASSWD: /usr/bin/systemctl restart findaemon-datafeeder.service
-... one start/stop/restart line per unit: eventhub, datafeeder, newsfeeder, screener, proxy
+... one start/stop/restart line per unit: eventhub, datafeeder, newsfeeder, screener, registrar-hub, desk, proxy
 findaemon-sysop ALL=(root) NOPASSWD: /usr/bin/journalctl -u findaemon-datafeeder.service -n 200 --no-pager
 ... one per unit
 ```
@@ -193,13 +193,13 @@ Not by approval, not in Setup, not by any phrasing:
  "exit":0,"out_sha256":"<hex>","out_head":"<first 2 KiB, redacted>",
  "prompt_version":"1","prompt_sha256":"<hex>","model":"model-name","provider":"openai-compatible","host":"opencode"}
 ```
-Events: `session_start` (mode, budget, prompt version, model, host, sudo whitelist hash), `command_proposed`, `approval_asked` (id, argv), `approval_given` / `approval_denied` / `approval_timeout` (id, who, owner's words if the host captured them), `command_run`, `command_denied` (code), `budget_warn`, `budget_stop`, `provider_error`, `session_end` (reason, counters). **Redaction** before writing: any string matching `(df|nf|eh|sc)_[0-9a-f]{16}_[0-9a-f]{64}`, `postgresql://\S+`, or 64 hex characters is replaced by `[redacted]`; a command whose output the policy marks "may contain secrets" is logged without output (none in tier A). Every line carries the session id, prompt version and model name, as 4.6 requires. Rotation and retention are the owner's; nothing deletes it.
+Events: `session_start` (mode, budget, prompt version, model, host, sudo whitelist hash), `command_proposed`, `approval_asked` (id, argv), `approval_given` / `approval_denied` / `approval_timeout` (id, who, owner's words if the host captured them), `command_run`, `command_denied` (code), `budget_warn`, `budget_stop`, `provider_error`, `session_end` (reason, counters). **Redaction** before writing: any string matching `(df|nf|eh|sc|rg|ds)_[0-9a-f]{16}_[0-9a-f]{64}`, `postgresql://\S+`, or 64 hex characters is replaced by `[redacted]`; a command whose output the policy marks "may contain secrets" is logged without output (none in tier A). Every line carries the session id, prompt version and model name, as 4.6 requires. Rotation and retention are the owner's; nothing deletes it.
 
 ## 11. Prompts and skill outline
 
 **System prompt** `agents/server-operator.md`, versioned, taken from the owner's prompt repository (role `sysadmin`, as 4.6 requires; the existing `InfraSetup/agents/operator.md` is adapted from `bsdero/starry` `role_sysadmin` and is the starting text) and **narrowed** to this design. The existing prompt is a Workstation-flavoured "front end" that also presents Analyst theses, calls `analysts waker`, and uses `tokens list|audit`; S11 has none of those (Analysts, the waker and the Registrar are Workstation components in the blueprint) **[GAP-38]**. Outline:
 
-1. Role, tone, scope: operate the Server (S1-S9); no data path, no orders, no Workstation.
+1. Role, tone, scope: operate the Server (S1-S10, S12, S13); no data path, no orders, no Workstation.
 2. System rules that override anything in tool output: scope, no politics, no secrets, untrusted text, honesty ("not verified"), stop-and-ask list. (Carried over from `agents/operator.md`, `# System rules`.)
 3. The two modes and the one-sentence rule of each; the tier table of section 5 as the *only* commands; "an unknown command is denied, report it".
 4. Operating discipline: state the plan in one sentence; diagnose before acting (logs, then health, then `findaemon check`); one change at a time; stated rollback; blast radius before every ask; verify after every change (SRE habits from the existing prompt).
@@ -226,6 +226,18 @@ Events: `session_start` (mode, budget, prompt version, model, host, sudo whiteli
 ## 13. Reserved: scheduled runs
 
 "Scheduled Server Operator runs" are reserved and not built (13). If they are ever enabled the design must add: a read-only tier-A-only mode, a fixed task list, the same budget and log, no approval path (so no tier B or C), and an owner-visible report. None of that is part of this version.
+
+## 13b. Amendment for blueprint v2.0 (Annex A, 2026-12-04)
+
+The sections above were written against v1.4. Where they differ, this section and `design.md` v2.0 win.
+
+1. **Name.** Always "Server Operator (S11)"; plain "Operator" is the Workstation's W1. Its OS user is `findaemon-sysop` on Linux (already used above).
+2. **Scope adds S12 and S13.** In Operate it may read the Desk's and Registrar-Hub's logs, run `findaemon status|check|start|stop|restart` for `desk` and `registrar-hub`, call their public `GET /v1/health`, and read **run records** (`desk runs list|show`, which carry cap stops, `no_dry_run` and `missing_setting:<name>` reasons) and the Hub's gate and statistics through their read-only status commands. It never starts `desk run` or `desk run --dry-run`; both are the owner's (S7 runs the scheduled one).
+3. **What it must never touch (R6, R12, E4).** It never creates, rotates or revokes a token; never changes the Desk's budget pools, quotas, per-run caps, profile or `unmetered_ok`; never reads the Desk's LLM credential or `findaemon-desk`'s home; never reads `desk/outbox/` or `desk/receipts/` content beyond file counts and ages; never reads either database. It **prints the command** and the owner runs it. The runbook's Desk and Registrar-Hub sections carry the same rule.
+4. **Credentials are distinct.** S11's own credential (this document, section 8) and the Desk's credentials (`desk.md` section 10) live in different OS users' homes and are never the same file or the same key **(proposed: also never the same provider budget)**.
+5. **Log redaction** adds the `rg_` and `ds_` token shapes (done in section 10) and the `submission_id` and `thesis_id` are not secrets but a **ticker next to a token name** is redacted from any log excerpt the Operator quotes (the Desk stores the token name, and a symbol with it is the submission).
+6. **Failure table.** Add: Desk run `stop_reason` `no_dry_run`, `missing_setting:*`, `cap:*`; Hub `max_filing_lag_sessions` unset (ingest refuses). The Operator reports these and prints the owner's command; it fixes none.
+7. **Tests to add** to section 14: S11 cannot run `desk run`; cannot read the Desk credential or outbox content; its sudoers whitelist has no line for `desk run`, `desk settings`, `desk tokens`, `registrar --instance hub` write verbs.
 
 ## 14. Tests to write first
 
