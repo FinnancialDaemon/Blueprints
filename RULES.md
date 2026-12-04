@@ -97,6 +97,6 @@ Done: this file (2026-12-03). Not yet amended, and conflicting with v2.0 where n
 | `Operator/CLAUDE.md` | a local Analyst and Counsel, `analysts ticker lookup` and `earnings refresh` (D17), no disclosure or consent step, no fit check or sizer |
 | `Registrar/CLAUDE.md` and code | no `plane` flag, read API or transactional outbox; no profile gate; money and decisions not yet per (thesis, portfolio) in exact decimals |
 | `InfraSetup` (`agents/operator.md`, `bin/findaemon`, `deploy/systemd`, `backup.sh`) | the Server Operator prompt and OS users; no Desk, Registrar-Hub or Screener service; Workstation services and the Workstation Registrar dump on the Server |
-| `docs/proxy.md` | four services and one `POST`; v2.0 has six services, three `POST`s, P10 and P11 |
+| `docs/proxy.md` | **amended 2026-12-04 (v0.3)**: six services, three `POST`s, P10, P11 |
 | `docs/server/`, `docs/workstation/` | written against v1.4; `desk.md` and `registrar-hub.md` do not exist yet |
 | `rules/components/*` | snapshots of the files above; refresh with `rules/refresh.sh` after each is amended |
