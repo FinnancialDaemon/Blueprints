@@ -98,5 +98,5 @@ Done: this file (2026-12-03). Not yet amended, and conflicting with v2.0 where n
 | `Registrar/CLAUDE.md` and code | no `plane` flag, read API or transactional outbox; no profile gate; money and decisions not yet per (thesis, portfolio) in exact decimals |
 | `InfraSetup` (`agents/operator.md`, `bin/findaemon`, `deploy/systemd`, `backup.sh`) | the Server Operator prompt and OS users; no Desk, Registrar-Hub or Screener service; Workstation services and the Workstation Registrar dump on the Server |
 | `docs/proxy.md` | **amended 2026-12-04 (v0.3)**: six services, three `POST`s, P10, P11 |
-| `docs/server/`, `docs/workstation/` | written against v1.4; `desk.md` and `registrar-hub.md` do not exist yet |
+| `docs/server/`, `docs/workstation/`, `multiuser.md`, `install-profiles.md`, ticker plan | **amended 2026-12-04**: `desk.md`, `registrar-hub.md` and `operator-tools.md` written; each older document carries a v2.0 amendment block (install-profiles describes unchanged InfraSetup code) |
 | `rules/components/*` | snapshots of the files above; refresh with `rules/refresh.sh` after each is amended |
