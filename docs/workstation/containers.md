@@ -1,8 +1,21 @@
 # Workstation containers: `finn-workstation` and `finn-pg`
 
-**Authority:** design.md section 5.1 (packaging rules), 5.4 (IF-W7, IF-W10, IF-W14), 5.5 (WR1, WR2, WR5), 5.6 (required work and unverified items), 3 (Modes L and R), 4.4 (R5). This document adds detail and changes nothing in the blueprint. Where it finds a hole in the blueprint it says so and lists it in `README.md` (gaps). Status: design v0.1, 2026-12-02. Nothing here is built or run. Docker was not running on the machine used for this review (`docker info` failed to reach the daemon), so every networking statement below is marked VERIFY and comes with a test.
+**Authority:** design.md v2.0 section 5.1 (packaging rules), 5.4 (IF-W7, IF-W10, IF-W14), 5.5 (WR1, WR2, WR5), 5.6 (required work and unverified items), 3 (Modes L and R), 4.4 (R5). This document adds detail and changes nothing in the blueprint. Where it finds a hole in the blueprint it says so and lists it in `README.md` (gaps). Status: design v0.1, 2026-12-02. Nothing here is built or run. Docker was not running on the machine used for this review (`docker info` failed to reach the daemon), so every networking statement below is marked VERIFY and comes with a test.
 
 Convention: `file:line` cites are to the repos under `/Users/<user>/FinnancialDaemon/`, read-only, checked 2026-12-02.
+
+## v2.0 amendment (Annex A, 2026-12-04)
+
+Read with the sections below; where they differ, `design.md` v2.0 section 5.1 wins. Status: v0.2 (v0.1 was 2026-12-02).
+
+1. **Contents of `finn-workstation`:** W1, W5, W6, W7, W8, W9, W10, W11 and **W13 Operator Tools**. **W4 (the Toolkit) is not in the image.** The Analyst and Counsel are not on the Workstation.
+2. **Venvs and refs:** drop `/opt/venv/analysts` and the build argument `ANALYSTS_REF` for the Toolkit; W13 and the Waker/Alerts code are built from the repository that receives them under Annex A (**the repo is the owner's decision when the Analysts split is done**; until then the build argument may still name `Analysts` at a commit that has the retired parts removed).
+3. **Volumes:** `events-local`, `workspace`, `registrar-home`, `registrar-pgdata` (the last on `finn-pg`). **`analysts-home` is retired** with the Toolkit's store (`analysts.db`, notes, waker tables). The Waker's rules and audit and W13's small state need a home: **proposed: they live under `registrar-home` or a fifth declared volume `finn-state`; the blueprint lists three volumes for `finn-workstation`, so a fifth volume is a blueprint question (open item O1).**
+4. **Secrets files** (section 4): now **seven tokens** per user (`datafeeder`, `newsfeeder`, `screener`, `registrar`, `desk`, `eventhub-waker`, `eventhub-alerts`); the read tokens go to W13, W7, W9 and the Predictor; the two EventHub tokens to W5 and W10 respectively (D18). **No LLM credential of the Desk or any Server credential is ever on the Workstation.** The user's own LLM credential for the Operator belongs to the agent host, not to the image.
+5. **Commands in tests** that name `analysts idea submit`, `analysts thesis list`, `analysts mcp` become `finn submit`, `finn mcp` and the `registrar` equivalents; T-N7 (the loopback guard) tests that `finn submit` refuses to send to the **private** hub URL as if it were the Server and that nothing but IF-B3, IF-B4 and IF-B7 is ever written to a Server address (WR3).
+6. **Hole H2 and the spool** (Placement A) are unchanged: the Waker wakes the **Operator** only, through the spool directory and the host runner (D15).
+7. **Approval log (WR12):** the shims and Registrar write commands refuse without a successful write to `approvals`; `registrar_release` (a human-only release barrier in the single-box design) has **no role on the Workstation in v2.0**: the release of a held Counsel verdict is the Desk's run job on the Server, so the Workstation database has no `release` role to protect (G-12 closed on this side).
+8. **Open item O1** (above, volumes). **O2:** whether the Workstation needs a `gate` cache of `GET /registrar/v1/gate`; proposed no (read on demand, frozen into each decision).
 
 ## 1. What the two containers hold
 

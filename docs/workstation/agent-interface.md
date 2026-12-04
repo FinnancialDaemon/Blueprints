@@ -1,6 +1,40 @@
 # IF-W10 The Agent Interface: MCP over stdio and allow-listed CLI through `exec`
 
-**Authority:** design.md 5.1 rules 2 and 5, 5.4 IF-W1, IF-W3, IF-W10, IF-W11, IF-W17, 5.5 WR2, D9; RULES F1, F6. Adds detail, changes nothing. Status: design v0.1, 2026-12-02. The CLI and the MCP server exist; the `exec` packaging, the shims, the Registrar groups for roles, and the other agent hosts' adapters do not. Cites are `file:line` under `/Users/<user>/FinnancialDaemon/`, read-only, checked 2026-12-02.
+**Authority:** design.md v2.0 5.1 rules 2 and 5, 5.4 IF-W1, IF-W3, IF-W10, IF-W11, IF-W17, 5.5 WR2, WR8 to WR12, D9; RULES F1, F3, F6, F8. Adds detail, changes nothing. Status: design v0.2, 2026-12-04 (amended for v2.0; v0.1 was 2026-12-02). **Read the v2.0 block first: sections 2 and 3 below describe the v1.4 Toolkit and are superseded by it.** The CLI and the MCP server exist; the `exec` packaging, the shims, the Registrar groups for roles, and the other agent hosts' adapters do not. Cites are `file:line` under `/Users/<user>/FinnancialDaemon/`, read-only, checked 2026-12-02.
+
+## v2.0 amendment (Annex A, 2026-12-04)
+
+Blueprint v2.0 retires the Analyst, Counsel and Toolkit from the Workstation (W2 to W4). **The only agent role on the Workstation is the Operator.** Consequences for this document:
+
+1. **Programs.** The Toolkit's `analysts` CLI and `analysts mcp` are gone from the Workstation. The agent-facing programs are **`finn`** (W13: `finn mcp`, `finn submit`, `finn ticker request`, `finn submissions poll`, `finn fit`, `finn size`, `finn status`, `finn agent-check`) and **`registrar`** (W7/W9: decision, order, portfolio groups). Wherever sections 4 to 9 say `analysts` for a shim, an MCP command or an environment variable, read **`finn`**; the profile variable `ANALYSTS_WAKE_PROFILE` becomes `FINN_AGENT_ROLE` **(proposed)**. Detail of W13: `operator-tools.md`.
+2. **Roles.** Matrix columns Analyst and Counsel are deleted (they run on the Server inside the Desk, in a process with no shell, no write route and no network; `docs/server/desk.md`). The columns are **Operator, Person, Internal (W5/W10/W11)**. Section 3's table is replaced by the v2.0 matrix below.
+3. **Every write is exact-command approved and logged first (WR12).** `ASK` in the matrix means the agent host shows the exact command and the human approves; the approval row is appended to W7's `approvals` table before the command runs, and a failed log write makes the command refuse (fail closed). The host's allow-list is advisory with respect to the system (section 6); the log is evidence, not proof.
+4. **Writes to the Server** are exactly two commands, `finn submit` and `finn ticker request`, each only after the disclosure and recorded consent (WR8), each sending a closed body (`{"symbol": …}`) and nothing else.
+5. **Not carried:** `analysts ticker lookup`, `earnings refresh`, `radar`, `levels`/`study` (the Desk uses them on the Server), `thesis draft|revise|request-counsel`, `counsel record`, `operator brief|plan|…`, `idea submit|request|…` (replaced by `finn submit` and polling), `candidate`, `waker`, `settings`, `filing`, `calls`. Section 8 (commands that cannot work in a container) is therefore **closed by removal** (D17).
+6. **Untrusted text (WR10).** The MCP server returns Server prose only in fields named `untrusted_text`; generated permissions deny building a write command from such a value.
+
+### v2.0 permission matrix (replaces section 3)
+
+`Y` allowed; `ASK` allowed only after a human approval of the exact command at the agent host, logged first (WR12); `-` denied; `P` person only (terminal, never allow-listed for an agent); `INT` internal components only.
+
+| Command or tool | Operator | Person | Internal (W5/W10/W11) |
+| :--- | :--- | :--- | :--- |
+| MCP read tools (`finn mcp`: one tool per read route of DF, NF, SC, RG, DS status, or a written reason) | Y | Y | - |
+| `finn submit SYMBOL` (IF-B4) | ASK, after disclosure and consent | Y | - |
+| `finn ticker request SYMBOL` (IF-B7) | ASK, after disclosure and consent | Y | - |
+| `finn submissions poll` (IF-B5, publishes `submission_result` to W6) | Y | Y | W11 |
+| `finn fit`, `finn size` | Y (output shown unchanged) | Y | - |
+| `finn status` (IF-W17) | Y | Y | - |
+| `registrar decision record` (per thesis and portfolio) | ASK | Y | - |
+| `registrar order report` | ASK (read back every number, explicit yes) | Y | - |
+| `registrar order void`, `gate release`, `portfolio define|supersede`, `cash declare` | - | P (TTY) | - |
+| `registrar portfolio list|show|positions|pending` (JSON) | Y | Y | W10 (positions, pending) |
+| `registrar thesis list|show`, `track-record`, `report weekly`, `order list` | Y | Y | - |
+| `registrar migrate`, `rules add`, personal `label`, `track-record` jobs | - | P | W11 |
+| `predictor ...` | - | Y | W11 |
+| `registrar tokens`, any token or secret path, DSNs, `docker`, `findaemon` | - | P | - |
+
+Rule: change a role's commands in three places together: the generated host permission file (from one table in code), the CLI gate (`FINN_AGENT_ROLE` for `finn`, `REGISTRAR_PROFILE` for `registrar`, both new), and the tests (A5, A6 below).
 
 ## 1. What the interface is
 
@@ -8,12 +42,12 @@ The only way any agent reaches any component (WR2). Two channels, the same comma
 
 | Channel | Command (Placement A, from the user's machine) | Same command inside the container (Placement B) | Read or write |
 | :--- | :--- | :--- | :--- |
-| (a) MCP, stdio | `docker exec -i finn-workstation analysts mcp` | `analysts mcp` | read-only: every tool is one GET route or a local read (`Analysts/CLAUDE.md` Rules, "No MCP tool writes") |
-| (b) CLI, allow-listed | `docker exec [-i] [-t] finn-workstation analysts <group> <sub> ...` and `... registrar <group> ...` | `analysts ...`, `registrar ...` | the only write path, grouped per role |
+| (a) MCP, stdio | `docker exec -i finn-workstation finn mcp` | `finn mcp` | read-only: every tool is one GET route or a local read (`Analysts/CLAUDE.md` Rules, "No MCP tool writes") |
+| (b) CLI, allow-listed | `docker exec [-i] [-t] finn-workstation finn <command> ... (or registrar <group> ...)` and `... registrar <group> ...` | `finn ...`, `registrar ...` | the only write path, grouped per role |
 
 Everything is a **command with JSON or text on stdout and errors on stderr, exit 0 or 1** (`Analysts/src/analysts/cli.py:20-24` docstring). Inputs are stdin or `--file` inside the current working directory (`cli.py:84-93` `_read_cwd_file` refuses paths outside cwd, resolving symlinks).
 
-## 2. The commands, per component (what actually exists)
+## 2. The commands, per component (v1.4 reading of the Toolkit; superseded by the v2.0 block above)
 
 | Group | Commands | Source |
 | :--- | :--- | :--- |
@@ -32,7 +66,7 @@ Everything is a **command with JSON or text on stdout and errors on stderr, exit
 
 The MCP tools are `datafeeder_*` (10), `newsfeeder_*` (8), `eventhub_*` (4; the private hub), the local reads `thesis_list`, `thesis_get`, `candidate_list`, `note_list`, `note_get`, the computed `get_levels`, and `registrar_list_orders`, which today returns `{"available": false, "status": "planned"}` and makes no request (`Analysts/src/analysts/mcp_server.py:56-88, 413-427`). There are **no** tools for the Screener, the Server hub, or portfolios yet.
 
-## 3. Per-role permission matrix
+## 3. Per-role permission matrix (v1.4; superseded by the v2.0 matrix above)
 
 Roles are the three the Toolkit already defines (`PROFILE_GROUPS`, `cli.py:42-49`) plus the person and the internal components. `Y` allowed; `ASK` allowed only after a human prompt at the agent host (the Operator's `ask` list in `Operator/.claude/settings.json`); `-` denied; `P` person only (needs a terminal, or is never allow-listed).
 
@@ -80,7 +114,7 @@ FLAGS=-i
 [ -t 0 ] && [ -t 1 ] && FLAGS=-it
 exec docker exec $FLAGS \
   -e ANALYSTS_WAKE_PROFILE="${ANALYSTS_WAKE_PROFILE-__unset__}" ...
-  finn-workstation analysts "$@"
+  finn-workstation finn "$@"
 ```
 Details that matter:
 - The shim passes only an allow-listed set of environment variables into the container: `ANALYSTS_WAKE_PROFILE` (only when set, so an absent variable still means "the person", `cli.py:62-65`), `ANALYSTS_WAKE_ID` for waker sessions, and nothing else; no tokens. `docker exec -e` of a secret-named variable is refused by the shim.
@@ -88,7 +122,7 @@ Details that matter:
 - File arguments: `--file` is resolved **inside** the container's cwd (`cli.py:84-93`). The agent's working directory is on the host, not in the container, so `analysts thesis draft --file NAME.json` (the launcher writes `NAME.json` into `$WORK`, `analyst_launcher.sh:35-42`) would fail. Fix: the shim copies a `--file` argument into the container's scratch (via `docker exec -i ... sh -c 'cat > /workspace/agent-work/$$'`) or, simpler, rewrites it to stdin when the file exists on the host. This is a **required** shim feature; today's launchers depend on `--file`. Alternatively the agents use stdin (all commands accept JSON on stdin, `cli.py:20-21`); the Counsel agent already uses heredoc stdin (`agents/counsel.md` "The verdict"). The shim should support both and the launcher text should say which.
 - Exit codes pass through (`docker exec` returns the command's code).
 
-For the MCP: `docker exec -i finn-workstation analysts mcp` (stdio). Points to verify (test A1-A3 below): stdout must carry only protocol (the CLI says "stdout belongs to the protocol", EventHub's MCP does the same: `EventHub/src/eventhub/cli.py:119-124`); the server must exit on stdin EOF; killing the host-side `docker exec` client must not leave a stray `analysts mcp` in the container (Docker has historically not killed the exec'd process when the client dies: VERIFY on the target Docker version; mitigation: `finn-init` reaps `analysts mcp` processes older than their parent session, or the shim wraps the command with `timeout`).
+For the MCP: `docker exec -i finn-workstation finn mcp` (stdio). Points to verify (test A1-A3 below): stdout must carry only protocol (the CLI says "stdout belongs to the protocol", EventHub's MCP does the same: `EventHub/src/eventhub/cli.py:119-124`); the server must exit on stdin EOF; killing the host-side `docker exec` client must not leave a stray `analysts mcp` in the container (Docker has historically not killed the exec'd process when the client dies: VERIFY on the target Docker version; mitigation: `finn-init` reaps `analysts mcp` processes older than their parent session, or the shim wraps the command with `timeout`).
 
 ## 5. Placement B
 
@@ -124,7 +158,7 @@ Procedure the Operator Kit (W1) automates, per host, **through adapters** (IF-W1
 
 Models and vendors: Counsel must be a different vendor from the Analyst, declared by the person and recorded (`Analysts/CLAUDE.md` Counsel runner; `waker identity`). The interface does not check what ran; it records the declaration (`Analysts/docs/analyst.md` line 145 "Known limits").
 
-## 8. Commands that cannot work inside a container (found while checking the matrix)
+## 8. Commands that cannot work inside a container (closed in v2.0 by removal, D17)
 
 Three Toolkit commands run **host processes** of the Server: `analysts ticker lookup` (`datafeeder lookup` and `newsfeeder lookup`), `analysts earnings refresh` (stops DataFeeder, collects calendars, restarts it) and the lock helpers in `feeders.py` (`Analysts/src/analysts/feeders.py:1-14`, `ticker.py:88-125` discovering `findaemon`, `earnings_refresh.py:54, 99-100, 301`). `Analysts/CLAUDE.md` calls them "the one exception to reaches the services over REST". Inside `finn-workstation`:
 - there is no `findaemon`, no DataFeeder home, no way to stop the Server's DataFeeder (Mode L from a container: no; Mode R: never, and the Server owner would not allow it);

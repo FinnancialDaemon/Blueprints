@@ -3,6 +3,13 @@
 **Authority:** this document describes what `InfraSetup/setup.sh --profile server|workstation|full` does. It adds detail and changes nothing in `design.md` (4.1 to 4.3, 4.11, 4.12, 5.1, 12). If anything here seems to contradict `design.md`, `design.md` wins and the conflict goes to the owner.
 **Status:** 2026-12-02, branch `install-profiles` of InfraSetup, offline tests only (`tests/test_install_profiles.sh`). **Nothing was run on a real host.**
 
+**v2.0 amendment (Annex A, 2026-12-04).** This document describes the InfraSetup branch `install-profiles` as of v1.4 and is **not yet updated in code**. Against blueprint v2.0 the profiles must change as follows (work for the InfraSetup amendment, not done here):
+1. **`--profile server`** adds the services Screener (8705), **Registrar-Hub (8707, `registrar --instance hub`, database `registrar_hub`)** and **Desk (8706, intake daemon; the run job under OS user `findaemon-desk`)**, and the Proxy in Remote mode; five databases (`datafeeder`, `newsfeeder`, `screener`, `registrar_hub`, `desk`). The Server installs **no Workstation Registrar** and no Analysts toolkit (the toolkit's code moves under the Desk). `findaemon-sysop` and `findaemon-desk` are created on Linux.
+2. **`--profile workstation`** installs the containers (`finn-workstation`, `finn-pg`), not native Analysts. **W2 to W4 are not installed.** The seven tokens are printed as commands for the Server's owner (`finn user add`).
+3. **`--include analysts`** is retired as a Workstation include; the Desk's roles are installed by the Server profile with their own credential setup (E4) and **no model credential is ever written by a setup script**.
+4. The statements below about tokens (`eventhub-manual.token`, `waker.token`) are v1.4; the private hub's publishers become W7, W11 and W13 (`docs/workstation/local-eventhub.md` v2.0 block).
+
+
 ## 1. Two things called "profile"
 
 | Name | Meaning | Where |

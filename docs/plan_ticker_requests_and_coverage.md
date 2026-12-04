@@ -1,6 +1,9 @@
 # Plan: requesting a ticker, and what coverage a Workstation may see
 
 **Status:** plan v0.1, 2026-12-01. Nothing here is built or applied to `design.md`. Section 6 lists the exact blueprint revision it would need, to be applied only when the owner approves.
+
+**Status update (2026-12-04): adopted.** `design.md` v2.0 applies this plan: ticker requests are **IF-B7** (A6 decided: manual approval, anonymous count) and coverage exposure is **curated** (B6, invariant P10 of the Proxy). The Part C blueprint revision is part of v2.0 and this plan is kept as the rationale. Where details differ (route IDs SC8 and SC9, the Proxy's `list` query rule), `docs/proxy.md` v0.3 and `docs/server/screener.md` win. `GET /screener/v1/coverage` ("derived later") is still not built.
+
 **Context:** `docs/proxy.md` open items O1 (symbols outside the universe) and O2 (coverage exposure).
 
 ---

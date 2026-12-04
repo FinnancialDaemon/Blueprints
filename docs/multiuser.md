@@ -2,6 +2,15 @@
 
 Status: spec v0.1, 2026-12-02. Not applied to the blueprint. Does not edit `design.md`. Code facts were read on 2026-12-02 in DataFeeder, NewsFeeder, EventHub and Registrar; nothing was run.
 
+**v2.0 amendment (Annex A, 2026-12-04).** `design.md` v2.0 section 4.7 adopts this spec (D20) with these changes; where they differ, the blueprint wins.
+1. **Seven tokens per user, not four:** `<user>.datafeeder` (`read`), `<user>.newsfeeder` (`read:untrusted`), `<user>.screener` (`read`, `request`), `<user>.registrar` (`read`, Registrar-Hub, `rg_`), `<user>.desk` (`submit`, `ds_`), `<user>.eventhub-waker` and `<user>.eventhub-alerts` (`read,ack`; one cursor per consumer, D18). The example `ana.eventhub` becomes two tokens.
+2. **Registrar-Hub and the Desk have token stores** (they are Server services now); the Registrar **personal instance** still has none. `finn user add|list|revoke|rotate|audit` therefore drives **six** services' CLIs.
+3. **`--ttl` is required with no default** (D19); rotation grace is at most one day.
+4. **The Desk's admission check:** creating a `submit` token is refused unless the submission pool can carry one more (`docs/server/desk.md` section 5).
+5. **Reserved names** add `desk`, `registrar`, `screener`, `datafeeder`, `newsfeeder`, `eventhub-waker`, `eventhub-alerts`.
+6. The per-user quota deferred in section "Per-user quota" is now the Desk's **per-user daily submission quota** (owner's number, no default); the feeders keep per-token rate limits.
+
+
 ## 1. Decision (owner)
 
 - A **user** is a label shared by all of that user's tokens. There is **no user table**.

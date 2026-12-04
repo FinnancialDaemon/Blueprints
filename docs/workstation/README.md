@@ -1,6 +1,6 @@
 # Workstation design documents (item 3)
 
-**Status:** v0.1, 2026-12-02. Detailed design and logic of the Workstation components of `design.md` v1.4 (section 5). These documents add detail and **change nothing in the blueprint**; `design.md` was not edited (hash `a425d731...ba2d7` identical in `/Users/<user>/FinnancialDaemon/design.md` and `Blueprints/design.md`, checked 2026-12-02). Where a document finds a hole, it is listed under "Gaps found in the blueprint" below for the owner; none is fixed here. Repos were read-only: nothing was run, built, committed or pushed. Docker was not running on this machine, so no container claim was tested.
+**Status:** v0.2, 2026-12-04, amended for blueprint v2.0 (Annex A; v0.1 was 2026-12-02). Detailed design and logic of the Workstation components of `design.md` v2.0 (section 5): W2 to W4 retired (the Desk is `docs/server/desk.md`), W13 Operator Tools new (`operator-tools.md`), W9 gains the fit check and sizer. Each document carries a **v2.0 amendment block** that overrides older text below it. These documents add detail and **change nothing in the blueprint**; `design.md` was not edited (hash `a425d731...ba2d7` identical in `/Users/<user>/FinnancialDaemon/design.md` and `Blueprints/design.md`, checked 2026-12-02). Where a document finds a hole, it is listed under "Gaps found in the blueprint" below for the owner; none is fixed here. Repos were read-only: nothing was run, built, committed or pushed. Docker was not running on this machine, so no container claim was tested.
 
 ## Index
 
@@ -9,11 +9,22 @@
 | `containers.md` | `finn-workstation` and `finn-pg`: images, build, volumes, secrets, network, hardening, Mode L host-loopback options with a recommendation and verification tests, Mode R, compose outline, upgrade and backup | 5.1, IF-W7, IF-W14, WR1, WR2, WR5, section 3 |
 | `local-eventhub.md` | W6 on 8714: tokens, kinds, publishers; the Waker's second stream from the Server hub (cursor, dedupe, guard redesign); what remains | W5, W6, IF-W2, IF-W8, IF-W18, IF-W19, WR3, D10 |
 | `portfolios.md` | W9: data model, ownership, CLI, held and pending exposed to W10 (IF-W20) without leaving the Workstation, D12 PENDING | W9, W10, IF-W20, section 7, D12 |
+| `operator-tools.md` | **W13 Operator Tools (new in v2.0)**: read-only MCP tool per route, the allow-listed `finn` commands, `untrusted_text`, disclosure and consent, approval log | 5.3 W13, IF-W1, IF-W6, IF-W10, IF-W19, WR8 to WR12 |
 | `agent-interface.md` | IF-W10: MCP stdio plus allow-listed CLI via `exec`, per-role matrix, host shims, bring-your-own LLM, enforced versus advisory | 5.1, IF-W10, IF-W11, IF-W17, WR2, D9 |
 | `components-status.md` | W1-W12 spec check: state, gaps, tests first | 5.2, 5.3, 5.4 |
 | `clients-for-mode-r.md` | each client's loopback rule with `file:line`, what changes for https and a path prefix, the private-event guard kept and made structural | 3, 4.13, 5.6 item 3, proxy.md section 7 |
 
 Cite convention in all documents: `file:line` relative to `/Users/<user>/FinnancialDaemon/`.
+
+## v2.0 status of the gap list
+
+`design.md` v2.0 Annex B is the authority; the table summarises it for the `G-n` below (written against v1.4).
+
+| Status | Gaps |
+| :--- | :--- |
+| Closed in `design.md` v2.0 | G-1, G-2 (D14), G-3 (D18), G-4 (D17), G-6 (D15), G-8 (definitions in W9), G-10 (D16), G-14 (fourth volume), G-16, G-17 (visible degraded state), G-18 (the Analyst is on the Server and never sees money), G-21 (four processes), G-22, G-23 (structural guard, WR3) |
+| Open, for the build | G-5 and G-7 (WR2 in Placements A and B), G-9 (W6 kind list beyond the two required), G-11 (egress is a statement), G-12 (the release credential: the Server's Desk run job now; nothing on the Workstation, `containers.md` v2.0 block), G-13 (Registrar lock file), G-15 (`eventhub prune`), G-19 (base-URL convention), G-20 (Scheduler's schedule storage), G-24 (`redact_ticker`), G-25 (permission text through `docker exec`), G-26 (the Registrar profile gate) |
+| New open items | `containers.md` O1, O2 (volumes, gate cache); `operator-tools.md` section 9 |
 
 ## Dependency order (what must exist before what)
 

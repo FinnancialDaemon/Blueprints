@@ -1,23 +1,24 @@
-# Workstation components W1-W12: spec check against the real repos
+# Workstation components W1-W13: spec check against the real repos
 
-**Authority:** design.md 5.2, 5.3, 5.4, 5.5, 5.6. Method: read-only reading of `Analysts/`, `Registrar/`, `EventHub/`, `Operator/`, `InfraSetup/` on 2026-12-02; nothing was run (no test suite, no daemon, no container). `file:line` cites are under `/Users/<user>/FinnancialDaemon/`. State words: **built** (code and tests exist and match the blueprint), **partial** (exists but differs from or lacks part of the blueprint), **not built**. "Tests first" lists what to write before the work, following RULES G2.
+**Authority:** design.md v2.0 5.2, 5.3, 5.4, 5.5, 5.6. **v2.0 amendment (Annex A, 2026-12-04):** W2 Analyst, W3 Counsel and W4 Toolkit are retired from the Workstation (their code moves under the Desk, S12); W13 Operator Tools is new; W5 only wakes the Operator; W7 is the personal instance of the Registrar (`plane=workstation`) and no longer shadow-tracks theses (S13 does); W9 gains the fit check and sizer. The code reading below is of 2026-12-02 (v1.4 code) and still shows where the code is today; the status words describe the v2.0 target. Method: read-only reading of `Analysts/`, `Registrar/`, `EventHub/`, `Operator/`, `InfraSetup/` on 2026-12-02; nothing was run (no test suite, no daemon, no container). `file:line` cites are under `/Users/<user>/FinnancialDaemon/`. State words: **built** (code and tests exist and match the blueprint), **partial** (exists but differs from or lacks part of the blueprint), **not built**. "Tests first" lists what to write before the work, following RULES G2.
 
 Summary
 
 | ID | Component | Blueprint says | Found | Biggest gap |
 | :--- | :--- | :--- | :--- | :--- |
-| W1 | Operator Kit | exists (Claude Code only) | **partial** (as stated) | no generator, no adapters, no `status`, workspace is not versioned, shims needed |
-| W2 | Analyst | exists | **built** for user ideas, **partial** for shared ideas | no Screener tools, no `shared_idea` template, no portfolio fit |
-| W3 | Counsel | exists | **built** | none for this scope beyond identity stamping noted by the repo |
-| W4 | Toolkit | exists | **partial** | clients loopback-only, no Server tools, three commands that cannot run in a container |
-| W5 | Waker | exists (config points at Server) | **partial** | one hub only; cannot ack the Server hub; person-request spoof across hubs |
+| W1 | Operator Kit | exists (Claude Code only) | **partial** (as stated) | no generator, no adapters, no `status`, workspace not versioned, shims needed; v2.0: no local Analyst or Counsel, disclosure and consent step, approval log |
+| ~~W2~~ | ~~Analyst~~ | **retired** (a role of the Desk, S12) | code exists in `Analysts/`; moves | `docs/server/desk.md`; no Workstation work |
+| ~~W3~~ | ~~Counsel~~ | **retired** (a role of the Desk, S12) | code exists in `Analysts/`; moves | same |
+| ~~W4~~ | ~~Toolkit~~ | **retired** (read tools become W13; the rest moves under the Desk) | code exists; splits | clients loopback-only, store and desk split (see the W4 note) |
+| W5 | Waker | exists; **role reduced to waking the Operator** | **partial** | one hub only; cannot ack the Server hub; person-request spoof across hubs; its cost cap moves out of the Counsel runner's path |
 | W6 | Local EventHub | exists as software | **partial** | instance not provisioned; kinds, tokens, publishers missing |
-| W7 | Registrar | exists | **partial** | no hub publisher, no JSON reads, no lock file, interactive role script |
+| W7 | Registrar (personal instance) | exists; shadow tracking now S13's | **partial** | no hub publisher, no JSON reads, no lock file, interactive role script; v2.0: `plane=workstation`, decisions per (thesis, portfolio), approval log, exact decimals, profile gate |
 | W8 | Predictor | exists (baselines) | **partial** | IF-W16 does not exist; pit client host rule hole |
-| W9 | Portfolio Ledger | partial | **partial** (less than stated) | held/pending reads missing, money owner split, no portfolio concept |
+| W9 | Portfolio Ledger, Fit check, Sizer | partial | **partial** (less than stated) | held/pending reads missing, money owner split, no portfolio concept; v2.0: deterministic fit check and sizer to build |
 | W10 | Local Alerts | new | **not built** | everything |
 | W11 | Scheduler | new | **not built** | everything; host scripts exist to port |
 | W12 | Registrar Database | software exists | **partial** | five-role init is interactive; packaging absent |
+| W13 | Operator Tools | **new** (built from the retired Toolkit's read-only tools and shims) | **not built** | read-only MCP with a tool or a written reason per route, the allow-listed `finn` write commands, `untrusted_text` field naming |
 
 ---
 
@@ -28,51 +29,33 @@ Summary
 **Gaps against design 5.3 W1 and 5.4:**
 1. IF-W11 neutral instructions plus per-host adapters: `CLAUDE.md` is Claude-specific in places (it names Claude Code `ask`, `.claude/settings.json`); the OpenCode agent files exist only for Analyst and Counsel (`Analysts/agents/analyst.md`, `counsel.md`), not Operator. No generator (`agent-interface.md` section 7).
 2. IF-W17 `status` command: not built (no `status` group in `Analysts/src/analysts/cli.py:42-49` or Registrar's parser `cli.py:36-79`; `waker status` exists for the waker only, `cli.py:10`).
-3. Instructions that cannot hold in a container: `analysts ticker lookup` and `earnings refresh` (`Operator/CLAUDE.md` Flow B and "Refreshing the earnings picks"): `agent-interface.md` section 8.
+3. Instructions that cannot hold in a container: `analysts ticker lookup` and `earnings refresh` (`Operator/CLAUDE.md` Flow B and "Refreshing the earnings picks"). **v2.0 (D17): they are owner-side only and are removed from the Operator's instructions**, not reworked for the container (`agent-interface.md` section 8).
+3b. **v2.0 additions to the Kit:** no local Analyst or Counsel (the Operator presents the Desk's theses and the Validator's report); the **disclosure and consent step** before `finn submit` and `finn ticker request` (WR8); present the gate state beside every thesis, `paper only` while closed (WR11); show the exact command and wait for the user's approval of every write, with the approval written to the approval log first (WR12); instructions never build a command from `untrusted_text` (WR10).
 4. The workspace is generated into `~/FinnancialDaemon/Operator/` outside any repo; in the container design it must be generated into volume `workspace` (IF-W11) and the permission file must be generated from `PROFILE_GROUPS` (today three hand-kept copies).
 5. Registrar commands in the Operator's allow-list are text rules that assume `registrar` on PATH (`Operator/README.md`); under Placement A the shim provides it.
 6. `registrar order report` is `ask`-gated by the host only (`Operator/.claude/settings.json`); no code gate (`PROFILE_GROUPS` has no `registrar`).
 
 **Tests first:** A5 and A6 of `agent-interface.md` (generated host files equal checked-in; code gate for `registrar`); `status` output schema test (one line per W-component: state, last start, restarts, last error; no secrets); a test that the Operator profile cannot run `ticker lookup` in container mode (A8).
 
-## W2 Analyst
+## W2 Analyst, W3 Counsel (retired from the Workstation)
 
-**State: built for the user-idea path (WF1) and radar candidates; partial for shared ideas (WF2).** Evidence: `Analysts/agents/analyst.md`, `skills/analyst/SKILL.md`, `skills/thesis/SKILL.md`, wake templates `user_idea`, `analysis_request`, `idea_search`, `event_digest` (`Analysts/src/analysts/waker_store.py:26`), launchers (`deploy/launchers/analyst_launcher.sh`).
+**State: retired by blueprint v2.0.** The Analyst and Counsel are roles of the Desk (S12) on the Server, run on different vendors, with a deterministic Validator between them (`docs/server/desk.md`). No Workstation component calls them. The Workstation does not need `shared_idea` templates, Screener tools for an Analyst, or a portfolio-aware Analyst; the **fit to a portfolio is W9's code** (WR9).
 
-**Gaps:**
-1. No template and no rule for `idea_published` (the Server's shared idea); templates are fixed in `waker_store.py:26` (`TEMPLATES`) and the prompt builder (`waker.py:265-283`).
-2. No MCP tool reads the Screener (`mcp_server.py:56-88`, `contract.py:19-48` list only DataFeeder, NewsFeeder, EventHub).
-3. "Evaluating the Server's ideas against the user's portfolios" (design 5.3 W2) has nothing to evaluate against (W9) and collides with the money-blind rule (`portfolios.md` section 6).
-4. `analysts study event-return` and `levels` read bars through the loopback-only client (`clients-for-mode-r.md`, C2).
-5. Earnings filter and sector radar still live in the Toolkit; design 5.6 item 8 removes them once the Screener has them (not yet).
-6. Ideas on uncovered tickers: the Analyst discards with a reason; the interim path is `analysts ticker lookup` (writes to the Server's DataFeeder: cannot stay).
+What moves, from the v1.4 reading (kept for the migration, not as work on the Workstation): `Analysts/agents/analyst.md` and `counsel.md`, `skills/analyst`, `skills/thesis`, the launchers, `counsel_run.py`, the Counsel runner and rounds in `waker.py`, `counsel record` bound to version and hash. Old gaps now owned by the Desk: Counsel's prompt version stamped on verdicts; "different vendor" and the veto are **verified by code** in the Desk (the run refuses with equal vendors; Counsel never edits the plan); ideas on uncovered tickers end `not_covered`, never silently dropped.
 
-**Tests first:** `shared_idea` template prompt contains only whitelisted ids (extend `Analysts/tests/test_waker_review.py` pattern); the Analyst profile cannot run `portfolio define`; a golden test that a shared idea thesis carries `trigger {kind: idea, ref: <idea_id>}` and is linked by `trigger_forms` (`waker.py:81-89`).
+**Tests that follow the code** are in `docs/server/desk.md` section 11. Workstation-side test: no Workstation image contains the Analyst or Counsel agent files or launchers, and the Waker has no Counsel runner path.
 
-## W3 Counsel
+## W4 Analysts Toolkit (retired; split)
 
-**State: built.** Evidence: `Analysts/agents/counsel.md`, `deploy/launchers/counsel_launcher.sh`, `counsel_run.py`, the Counsel runner and rounds in `Analysts/src/analysts/waker.py` (`CLAUDE.md` Counsel runner paragraph), `counsel record` bound to version and hash, vendor and model declared and recorded.
+**State: retired by blueprint v2.0; its parts go to two places.** Under the Desk: the thesis format and lifecycle (`thesis.py`), the append-only store and filing outbox (`store.py`, now IF-S24), the CLI groups of the two roles, `analysts.db` as the Desk's working copy, the desk module (`desk.py`), the read-only tools as the Desk's tool process (IF-S21). Under **W13**: the read-only MCP tools and shims the Operator needs (`mcp_server.py`, `contract.py`), rebuilt with the client rules of `clients-for-mode-r.md`.
 
-**Gaps:** (1) Counsel's prompt version is not stamped on verdicts (`Analysts/docs/analyst.md` line 145, known limit); (2) Counsel profile has no `registrar` group (it needs `portfolio fit` money-blind only); (3) the veto and "different vendor" are declared, not verified by code (known limit). Nothing blocks this scope.
+Findings of the v1.4 reading that still apply to the move: (1) every HTTP client is loopback-only and drops path prefixes (`clients-for-mode-r.md` C1-C7) — **only W13, W7, W9, W5 and W10 need the https change; the Desk uses loopback**; (2) `contract.ROUTES` lists only the feeders and the hub: W13 needs a row per route it reads (Screener, Registrar-Hub, Desk status) with a test requiring a tool or a written reason per route; (3) `ticker lookup`, `earnings refresh`, `radar earnings` use host processes and are **not carried to W13** (D17); (4) `registrar_list_orders` is a stub, replaced by `registrar portfolio positions` (money-blind projection) or removed; (5) the money settings (`capital:*`, `store.py:195-211`) duplicate W9 and are **not carried**: the user's money belongs to the Registrar (D16, WR1, C7); (6) the IF-W19 `message` publisher moves to W13 or W11; (7) the daily scan request has no Workstation caller: the Server's Desk run replaces it.
 
-**Tests first:** profile gate test for `registrar portfolio fit` under Counsel (money-blind output); existing `tests/test_counsel_runner.py` stays green after the multi-hub Waker change (Counsel rounds do not use hub events).
-
-## W4 Analysts Toolkit
-
-**State: partial.** Built: thesis format and lifecycle (`thesis.py`), append-only store with filing outbox and receipts (`store.py`), CLI groups per role (`cli.py`), MCP read server (`mcp_server.py`, 23 tools in `TOOLS` plus 5 local and `get_levels`), card renderer (`card.py`), desk (`desk.py`), ideas (`idea.py`, now private-hub only), `analysts.db` in `ANALYSTS_HOME`. Tests: `Analysts/tests/` has ~70 files (names only counted; **not run** here).
-
-**Gaps:**
-1. Every HTTP client is loopback-only and drops path prefixes (`clients-for-mode-r.md` C1-C7).
-2. No tools or contract rows for the Screener or the Server hub; `contract.ROUTES` lists only the three feeders/hub (`contract.py:19-48`).
-3. `ticker lookup`, `earnings refresh`, `radar earnings` use host processes (`feeders.py`, `ticker.py:88-125`, `earnings_refresh.py:54, 99, 301`): not valid in a container (`agent-interface.md` section 8).
-4. `registrar_list_orders` MCP tool is a stub returning `available: false` (`mcp_server.py:413-427`); with W9 it should call `registrar portfolio positions` (money-blind projection) or be removed.
-5. The settings that are the person's money (`capital:*`, `store.py:195-211`) duplicate W9 (`portfolios.md` section 2).
-6. IF-W19: W4 publishes `message` events to the private hub (built); nothing else from W4 publishes.
-7. Daily scan request (W11 input): `waker scan` / `scan_queue` exist (`waker_store.py:19`, `waker.py:224-230`); the trigger is host cron in `daily_after_close.sh` (it explicitly runs **no** Analyst wake, line 2 comment), so the blueprint's "Toolkit's daily scan request" has no caller yet.
-
-**Tests first:** the R-series (`clients-for-mode-r.md` section 4); `contract` test requiring a tool or a written reason per new Screener route (existing pattern `Analysts/tests/test_contract.py`); a test that no container-mode command invokes `findaemon` (A8).
+**Tests first for W13:** the R-series (`clients-for-mode-r.md` section 4); a contract test requiring a tool or a written reason per read route; a test that a write is never an MCP tool; a test that every Server prose field is named `untrusted_text`; a test that no container-mode command invokes `findaemon` (A8).
 
 ## W5 Waker
+
+**v2.0:** a client that wakes the **Operator** only (design 5.3). It consumes the Server stream (IF-W2) and the Local EventHub (IF-W18) with one independent cursor each. The events that matter now: `thesis_published`, `thesis_updated`, `ticker_status`, `eod_closed` from the Server; `submission_result` and `job_failed` from W6. Its cost cap is the user's (F5) and nothing bypasses it. The Counsel runner and the Analyst launchers are not part of it any more.
 
 **State: partial.** Built: rule matching, debounce, limits, cost cap, launcher, audit, Counsel runner, SSE client with cursor and backoff, systemd-style `waker run|start|stop` (`wakerd.py`, `waker.py`, `waker_store.py`; `Analysts/CLAUDE.md` waker paragraph).
 
@@ -80,9 +63,9 @@ Summary
 1. One hub per process: `Hub` is loopback `http` only (`wakerd.py:57-61`) and `Engine` has one integer position (`waker.py:389, 394-398, 559-561`).
 2. The Waker cannot ack the Server hub: `assert_private_hub` refuses non-GET to 8704/8804 (`wakerd.py:70-71`, `config.py:86-94`). In Mode R the same guard would not recognize the Server hub at all.
 3. `person_template` would treat a Server `message` with source `manual` as the person's request (`waker.py:64-77`).
-4. No `shared_idea` template; `TEMPLATES` fixed (`waker_store.py:26`).
+4. Templates are fixed (`waker_store.py:26`): v2.0 needs `thesis_published`, `thesis_updated`, `ticker_status` and `submission_result` templates for the **Operator** profile, built from typed fields only (ids, symbols, numbers), never from `untrusted_text` (WR10); the `user_idea`, `analysis_request`, `idea_search` and Counsel templates go with the retired roles.
 5. Launching an agent host that sits **outside** the container (Placement A) has no mechanism (`containers.md` section 9, H2).
-6. Server link settings (`server_backlog`) and a token distinct from W10's (design 4.7 gives one token).
+6. Server link settings (`server_backlog`) and a token distinct from W10's: **closed by D18**, two EventHub tokens per user (`<user>.eventhub-waker`, `<user>.eventhub-alerts`).
 
 **Tests first:** L1-L11 of `local-eventhub.md`; plus existing `Analysts/tests/test_wakerd.py`, `test_waker_engine.py`, `test_private_events.py` unchanged and green first.
 
@@ -94,7 +77,9 @@ Summary
 
 **Tests first:** container T-N5/T-C6 (reachable only inside); a startup test that `finn-init` brings W6 up and `GET /v1/health` is 200 before W5 starts; kind registry test: publishing `thesis_filed` before it is registered is a 422 (hub behavior, `EventHub/docs/eventhub.md` line 296).
 
-## W7 Registrar
+## W7 Registrar (personal instance)
+
+**v2.0:** the same software as Registrar-Hub (S13) with `plane=workstation`. Shadow tracking and the thesis record are the Hub's, once for everyone (`docs/server/registrar-hub.md`); W7 keeps the user's own journal: the local frozen copy of each public thesis the user looked at or decided on, **decisions per (thesis, portfolio)** with the fit result and the gate state frozen in, orders and fills in **exact decimals**, the user's submissions and results, the approval log of WR12 (append-only `approvals`), and the comparison of the user's real result with the Hub's shadow outcome (IF-B6). A **profile gate** keeps agents from running Registrar commands outside their group. The Desk-fed ingest of bundles (`bundle.py`, `filing.py`, `gate.py`) is the Hub's path and is not used by W7.
 
 **State: partial.** Built: bundle ingest with envelope, receipts, held verdicts (`bundle.py`, `filing.py`, `gate.py`), shadow tracking and labelling (`track.py`, `labelling/`), rules, track record, weekly report, doctor, real fills (`orders.py`, migration 0024), PostgreSQL with five roles and 12 migration files numbered 0001 to 0026 (`Registrar/src/registrar/migrations/`), nightly script (`scripts/nightly.sh`).
 
@@ -122,7 +107,9 @@ Summary
 
 **Tests first:** the C9 hole (plain http to a non-loopback host refused); an IF-W16 contract test: `predictor score --candidate ... --json` returns a closed key set (`score`, `model_version`, `trained_through`, `n_train`, `advisory: true`), no money, no thesis text; a test that a score is never an input to a Counsel verdict path.
 
-## W9 Portfolio Ledger
+## W9 Portfolio Ledger, Fit check and Sizer
+
+**v2.0:** adds the deterministic **fit check** and **sizer** (design 5.3 W9, WR9): code only, no model, an unset rule means refusal that names it; sizer output labelled `PAPER` while the Server's gate is closed (WR11); D12 is decided (futures are data only, no futures in portfolios). The Operator presents the output unchanged and the numbers and gate state are frozen into the decision. Tests first: add to P1-P12 of `portfolios.md` the fit-rule and sizer cases of its section 11 (added by this amendment).
 
 **State: partial, and less complete than the blueprint says.** Fills exist; portfolios, cash, risk rules, fill-to-portfolio links, held/pending reads do not. Full audit and design: `portfolios.md`. Money is kept in the Toolkit's store today (`store.py:195-211`), not in the Registrar. D12 is **PENDING**.
 
@@ -132,13 +119,15 @@ Summary
 
 **State: not built.** No `ntfy`, webhook or alerts-feed code anywhere (grep over `Analysts/src` and `Registrar/src` finds none). Nearest existing code: a desktop-notification helper in the host script `deploy/launchers/daily_after_close.sh` (`osascript`/`notify-send`, lines ~20-30), which cannot run in a container (design 5.3 W10 says so).
 
-**Spec check of the blueprint text:** consumes `price_drop` (IF-W8), asks the Registrar (IF-W20), sends price, percent move, stop, latest news item id (IF-W13). Missing or ambiguous in the blueprint: (1) its own token and cursor (G-3); (2) held/pending definitions (`portfolios.md` section 5); (3) behaviour when the Registrar is down (fail visible); (4) de-duplication of alerts (the event ref is `date:ticker:level`, 4.9, so a replay is a duplicate; W10 keeps a local sent-set keyed by that ref); (5) what leaves the machine (`portfolios.md` section 5); (6) the "latest news item id" needs a NewsFeeder call which exists only in the Standard profile; (7) a `quality`/delay label in the message ("delayed about 15 minutes, not for execution", design 10, D6); (8) channel config is politics with no default and stored where (a settings file in a volume, which one is unspecified: propose `analysts-home/alerts.json` written only by `finn alerts set` at the CLI with a TTY).
+**v2.0:** also consumes `thesis_updated` (a published thesis the user holds or accepted reached its stop, target or time stop). **Spec check of the blueprint text:** consumes `price_drop` (IF-W8), asks the Registrar (IF-W20), sends price, percent move, stop, latest news item id (IF-W13). Missing or ambiguous in the blueprint: (1) its own token and cursor (G-3); (2) held/pending definitions (`portfolios.md` section 5); (3) behaviour when the Registrar is down (fail visible); (4) de-duplication of alerts (the event ref is `date:ticker:level`, 4.9, so a replay is a duplicate; W10 keeps a local sent-set keyed by that ref); (5) what leaves the machine (`portfolios.md` section 5); (6) the "latest news item id" needs a NewsFeeder call which exists only in the Standard profile; (7) a `quality`/delay label in the message ("delayed about 15 minutes, not for execution", design 10, D6); (8) channel config is politics with no default and stored where (a settings file in a volume, which one is unspecified: propose `analysts-home/alerts.json` written only by `finn alerts set` at the CLI with a TTY).
 
 **Design sketch (components, not blueprint changes):** a stdlib loop: stream `kind=price_drop` from the Server (own token, own cursor, HTTPS client of `clients-for-mode-r.md`), match `subject` against the held/pending set (refreshed as in `portfolios.md` 5), build the message from whitelisted fields only, send to each configured channel, write the local feed file (JSON lines, append-only, rotation by size), ack its own cursor only after every configured channel was tried (a failed channel is retried with backoff and logged; the feed file append always succeeds first).
 
 **Tests first:** a fake stream emits `price_drop` for a held, a pending and an unrelated ticker: exactly two alerts; a replayed event id sends nothing; Registrar down keeps the last set and marks age; no channel configured sends nothing and says so (WR4); webhook failure does not lose the feed line; `ntfy`/webhook over HTTPS with a private-CA test server from inside the container network (blueprint 5.6 last unverified item); the message contains no field outside the whitelist (no payload text, R10, D5).
 
 ## W11 Workstation Scheduler
+
+**v2.0:** its jobs are the Registrar's personal jobs (personal outcome labelling against the Hub's shadow outcomes, track record), the Predictor's jobs if placed here (D33), and `finn submissions poll` (IF-W12), on the user's schedule or when `eod_closed` arrives. **The ported steps of `nightly.sh` that touch the Analysts outbox (`analysts filing pending`, `analysts filing confirm`) and the Analysts radar and wake steps of `daily_after_close.sh` are dropped:** the Desk files and the Hub tracks on the Server.
 
 **State: not built.** What exists on the host and would be ported: `Registrar/scripts/nightly.sh` (steps: `analysts filing pending`, `registrar filing ingest`, `analysts filing confirm`, `registrar track`, `registrar label`; lock directory; `--dry-run`), `Analysts/deploy/launchers/daily_after_close.sh` (radar, digest, enqueue, `candidate expire-due`, then the nightly script), and the waker's own daily scan queue (`scan_queue`, `waker_store.py:19`).
 
@@ -157,3 +146,12 @@ Summary
 ## Dependency order for these components
 
 W12 and W6 first (everything else needs them), then W7 changes (JSON reads, publisher), W9 reads, the shared client mechanism (`clients-for-mode-r.md`), W5 multi-hub, W11, W10, W8 score, W1 generator and shims. Full order in `README.md`.
+
+## W13 Operator Tools
+
+**State: not built (new in v2.0).** Built from the retired Toolkit's read-only tools and shims. A read-only MCP server (`finn mcp`; every tool is one GET route, with a test requiring a tool or a written reason per route) and allow-listed `finn` commands for the writes: `finn submit`, `finn ticker request`, `finn submissions poll`, `finn fit`, `finn size`, plus the `registrar decision|order|portfolio …` group. Each write starts only after the user's approval of the exact command (WR12).
+
+**Gaps against design 5.3 W13:** (1) no code exists for `finn submit`, `finn ticker request`, `finn submissions poll`; (2) the MCP tool set must drop the list-index, levels and sources tools (B6) and ticker lookup and earnings refresh (D17); (3) Server prose must come back only inside `untrusted_text` fields and the generated permission file must deny building a write from such a value (WR10); (4) the disclosure text (what the Server learns, design section 6) is shown before any submit or request and consent is recorded locally (WR8); (5) the write path refuses to run if the approval-log write fails (WR12, fail closed).
+
+**Tests first:** one tool or a written reason per route; no write exposed over MCP; `untrusted_text` naming on every Server prose field; `finn submit` refuses without the recorded consent and the approval-log row; the symbol is the only field sent (a byte-exact body test: `{"symbol": "XYZ"}`); polling publishes `submission_result` to W6 only, never the Server hub.
+

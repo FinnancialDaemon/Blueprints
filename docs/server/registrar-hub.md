@@ -5,7 +5,7 @@
 
 ## 1. What it is
 
-The Registrar software run a second time: `registrar --instance hub`, database `registrar_hub`, `plane=hub`, port **8707**. It is the shared, permanent, append-only record of the analysis: ideas, drafts and their validator reports, Counsel verdicts, thesis versions, evidence references, thesis events and outcomes. The personal instance (W7, `plane=personal`) is separate software state on a Workstation and **never shares a database with it**.
+The Registrar software run a second time: `registrar --instance hub`, database `registrar_hub`, `plane=hub`, port **8707**. It is the shared, permanent, append-only record of the analysis: ideas, drafts and their validator reports, Counsel verdicts, thesis versions, evidence references, thesis events and outcomes. The personal instance (W7, `plane=workstation`) is separate software state on a Workstation and **never shares a database with it**.
 
 It does **not** hold portfolios, capital, orders, decisions or any user data. `plane=hub` makes the Registrar **refuse every money and portfolio command**, at the CLI and at the library, with a test (section 10).
 
@@ -13,7 +13,7 @@ It does **not** hold portfolios, capital, orders, decisions or any user data. `p
 
 - `plane` is read once at start from the instance's configuration and recorded in the database (`meta.plane`). A database created with one plane refuses to open under the other.
 - Under `plane=hub` the command groups for orders, fills, portfolios, decisions, cash and `report-*` are not registered; calling one exits non-zero with `refused: plane=hub`. The tables for them are **not created** in `registrar_hub` (a migration that would create them is itself refused under `plane=hub`).
-- Under `plane=personal` the read API, ingest of the Desk's outbox, tracking and the gate do not start.
+- Under `plane=workstation` the read API, ingest of the Desk's outbox, tracking and the gate do not start.
 
 ## 3. Roles and custody
 
@@ -127,7 +127,7 @@ Down-state (R7): the Hub down does not stop the data path; the Desk's bundles wa
 
 ## 10. Tests first
 
-1. **Plane:** every money, order, portfolio and decision command exits `refused: plane=hub`; the tables do not exist; a `personal` database refuses to open as `hub` and the reverse.
+1. **Plane:** every money, order, portfolio and decision command exits `refused: plane=hub`; the tables do not exist; a `workstation` database refuses to open as `hub` and the reverse.
 2. **Append-only:** no role can `UPDATE` or `DELETE` any table; a correction is a new row.
 3. **Ingest:** a bundle is ingested once (`bundle_sha256`); a tampered file is a `rejected:envelope` receipt; crash between commit and receipt yields exactly one record; a model-supplied derived field is rejected.
 4. **Late-filing:** `max_filing_lag_sessions` unset refuses all ingest and says why; an old `bars_as_of` is a recorded rejection; **a shadow order cannot fill on a session that began before `received_at`** (property test with a back-dated thesis whose plan would have filled and hit target).

@@ -1,6 +1,20 @@
 # Workstation clients: what must change to reach the Server in Mode R (and from a container in Mode L)
 
-**Authority:** design.md section 3 (modes), 4.11, 4.13 "Not verified" first item, 5.6 item 3, 6 (IF-B1 to IF-B3, rule 1), WR3, D10; `docs/proxy.md` section 7. Adds detail, changes nothing. Status: audit v0.1, 2026-12-02. Nothing here is changed in any repo. Every `file:line` was read on 2026-12-02 under `/Users/<user>/FinnancialDaemon/`.
+**Authority:** design.md v2.0 section 3 (modes), 4.11, 4.13 "Not verified" first item, 5.6 item 3, 6 (IF-B1 to IF-B3, rule 1), WR3, D10; `docs/proxy.md` section 7. Adds detail, changes nothing. Status: audit v0.1, 2026-12-02. Nothing here is changed in any repo. Every `file:line` was read on 2026-12-02 under `/Users/<user>/FinnancialDaemon/`.
+
+## v2.0 amendment (Annex A, 2026-12-04)
+
+The audit below is of the v1.4 code of 2026-12-02 and remains true of that code. What changes is **who needs the https change**: Under v2.0 the Analysts clients C1 to C7 (W4) are retired from the Workstation; the Desk uses the same Server services over **loopback** and never crosses the Proxy. The clients that need the shared mechanism are:
+
+| Client | v2.0 owner | Needs |
+| :--- | :--- | :--- |
+| W13 (`finn mcp`, `finn submit`, `finn ticker request`, `finn submissions poll`, `finn fit`, `finn size`) | new | https and path prefix from the start, one base-URL convention, the declared gateway host, no redirects, no proxy variables; **writes only IF-B4 and IF-B7** to a Server address |
+| W5 Waker (Server stream and cursor IF-B2, IF-B3) | existing code (C4) | https, path prefix, one cursor per hub, the guard redesign (`local-eventhub.md`) |
+| W10 Local Alerts | new | the same as W5 with its own token |
+| W7 and W9 Registrar (`prices.py`, thesis reads RG routes) | existing (C8) | https and prefix; RG reads through IF-B6 |
+| W8 Predictor (`pit.py`, C9) | existing | https and prefix; **close the plain-http-to-any-host hole** (R5) |
+
+Client sets C1 to C3, C6 and C7 are not carried to the Workstation. The shared mechanism (section 3, `server_url.py`) is built **once** for these clients; the Registrar and Predictor keep their own copy (they cannot import another component). New route coverage: DS2 and DS3 (Desk), RG1 to RG7 (Registrar-Hub), SC8 and SC9 (ticker requests) per `docs/proxy.md` v0.3; the list index, `levels` and `sources` are not reachable (P10). Proxy-originated errors now include `bad_request`, `rate_limited`, `too_many_streams` and `internal_error`: every client treats an unknown 4xx/5xx body as opaque and never retries a `POST` automatically.
 
 ## 1. The finding in one paragraph
 

@@ -1,6 +1,18 @@
 # W6 Local EventHub (port 8714) and the Waker's second stream (IF-W2, IF-W18, IF-W19)
 
-**Authority:** design.md 5.3 W5 and W6, 5.4 IF-W2, IF-W8, IF-W18, IF-W19, 5.5 WR3, section 6 (IF-B2, IF-B3), D10, 4.9 (event catalogue), 4.4 R3 and R10; RULES C2. Adds detail, changes nothing. Status: design v0.1, 2026-12-02. Cites `file:line` are to the repos under `/Users/<user>/FinnancialDaemon/`, read-only, checked 2026-12-02.
+**Authority:** design.md v2.0 5.3 W5 and W6, 5.4 IF-W2, IF-W8, IF-W18, IF-W19, 5.5 WR3, section 6 (IF-B2, IF-B3), D10, 4.9 (event catalogue), 4.4 R3 and R10; RULES C2. Adds detail, changes nothing. Status: design v0.1, 2026-12-02. Cites `file:line` are to the repos under `/Users/<user>/FinnancialDaemon/`, read-only, checked 2026-12-02.
+
+## v2.0 amendment (Annex A, 2026-12-04)
+
+Where this document and `design.md` v2.0 differ, the blueprint wins. Status: v0.2.
+
+1. **Publishers to W6 change.** W4 is retired. `idea submit` and `idea request` no longer exist; **`finn submit` and `finn ticker request` (W13) publish the user's private records to W6** (a `submission` is recorded in W7 and announced locally), and `finn submissions poll` (W11) publishes **`submission_result`**. The kinds the blueprint requires at least: **`submission_result` and `job_failed`**; the owner of the Workstation also registers `decision_recorded`, `fill_reported` and `lifecycle_recorded` if W10 refresh uses them (section 5). The `message` topics `idea`, `ideas_request` and `analysis_request` and the `manual` publisher go with the Toolkit.
+2. **The Waker wakes the Operator only.** The Server rules change from "`idea_published` wakes an Analyst" to: **`thesis_published`, `thesis_updated`, `ticker_status`, `eod_closed`** from the Server (source `registrar`, `screener`); **`submission_result`, `job_failed`** from W6. The `shared_idea` template is dropped; the Operator templates carry only typed fields (ids, symbols, numbers), never `untrusted_text` (WR10). `eod_closed` is useful for W11 (run the personal labelling after the Server's shadow tracking).
+3. **There is no event for a submission result on the Server hub** (design 4.9): it would reveal the submission. The Workstation polls (IF-B5) and announces the result **only on W6**.
+4. **Tokens:** two EventHub tokens per user for the Server (`<user>.eventhub-waker`, `<user>.eventhub-alerts`), each its own cursor (D18). The Waker's cursor for the Server hub and for W6 stay independent.
+5. **The guard redesign** (WR3) stands and is stricter: a Workstation's only writes to the Server are IF-B3, IF-B4 and IF-B7; the client refuses any other write to a Server address and refuses to send private events to the Server hub's address, structurally (a function of role and route, not address alone).
+6. **The agents' view (section 8)** shrinks: the only agent is the Operator, reading W6 and the Server hub through W13's read tools (a second service name `serverhub` for the Server's hub), with no write tool.
+7. **Person-request spoof across hubs** (`person_template`, `kind == message`, `source == manual`) disappears with the `idea-`/`ask-` ref convention; the multi-hub dedupe (`seen[hub]`, hub-qualified events, section 6) is still required.
 
 ## 1. What W6 is, and what exists
 

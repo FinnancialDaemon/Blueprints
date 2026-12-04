@@ -1,6 +1,16 @@
 # W9 Portfolio Ledger: portfolio definitions (to build)
 
-**Authority:** design.md 5.2 (W9 is a module of the Registrar), 5.3 W9, IF-W1, IF-W20, WR1, WR3, WR4, WR6, WR7, section 7 (portfolios, orders, fills, capital, risk settings never leave the Workstation), 10 (intraday drop), D12 (open). Adds detail, changes nothing. Status: design v0.1, 2026-12-02; nothing here is built. Cites are `file:line` under `/Users/<user>/FinnancialDaemon/`, read-only, checked 2026-12-02.
+**Authority:** design.md v2.0 5.2 (W9 is a module of the Registrar), 5.3 W9, IF-W1, IF-W20, WR1, WR3, WR4, WR6, WR7, section 7 (portfolios, orders, fills, capital, risk settings never leave the Workstation), 10 (intraday drop), D12 (decided: data only), D16, WR8 to WR12. Adds detail, changes nothing. Status: design v0.2, 2026-12-04 (amended for v2.0; v0.1 was 2026-12-02); nothing here is built. Cites are `file:line` under `/Users/<user>/FinnancialDaemon/`, read-only, checked 2026-12-02.
+
+## v2.0 amendment (Annex A, 2026-12-04): read this before sections 2, 5, 6, 8
+
+Blueprint v2.0 changes five things in this document. Where a section below says otherwise, this block and `design.md` v2.0 win.
+
+1. **The Analyst and Counsel are not on the Workstation** (they are roles of the Desk on the Server). Every mention of "the Analyst" or "Counsel" reading `portfolio fit` or `portfolio show` is void: **the Server never sees a portfolio or any money** (principle 2, C7). The fit check is **code on the Workstation (W9, WR9)** and the Operator presents its output. The money-blind rule of section 6 is therefore satisfied by construction, and the percentages-only compromise (G-18) is not needed.
+2. **Ownership is decided (D16):** the user's money, portfolios, cash declarations and fill links are the Registrar's (W7/W9), append-only, exact decimals (never floating point). The Toolkit is retired; `analysts settings capital` is **not carried to W13** and is not deprecated gradually: it goes with the Toolkit.
+3. **Decisions are per (thesis, portfolio)** and are recorded **in the personal Registrar directly** (W7, append-only, with the thesis copy, the fit result and the gate state frozen), not through the Analysts lifecycle rows and outbox. **Pending (G-8, closed):** a public thesis the user *accepted* for a portfolio, whose plan is not yet filled by a reported order and is not expired or closed (design W9); a thesis not yet decided is not pending. The latency concern of section 10 (nightly outbox) disappears: the decision is written when the user makes it.
+4. **Futures: D12 is decided: data only.** Theses, plans and portfolios are `STOCK` and `ETF`; `FUTURES` stays refused in `instruments`; P12 is a permanent test. Section 8 below is historical.
+5. **Writes need the approval log (WR12):** `portfolio define|supersede`, `cash declare`, `order report`, `decision` are run only after the exact command was shown and approved, and the approval row is appended **first**; if that fails the command does not run. The commands that are "person only, terminal required" stay so.
 
 ## 1. What exists today (verified)
 
@@ -16,7 +26,7 @@
 
 Consequences: besides definitions, W9 lacks (1) a portfolio link on fills and theses, (2) JSON read commands for held and pending, (3) a single owner for money (Registrar versus Toolkit).
 
-## 2. Ownership: Registrar versus Toolkit
+## 2. Ownership: Registrar versus Toolkit (decided by D16; see the v2.0 block)
 
 Blueprint: W9 is a module of the Registrar (5.2); components do not read each other's databases (WR1). Today capital sits in the Toolkit's store. Proposal (owner to confirm, G-10):
 
@@ -67,10 +77,10 @@ The Registrar has no REST API (`registrar.md` section 9: "later"), so W9 is **CL
 | `registrar portfolio define NAME --from FILE` | **person only**, terminal required | politics (WR4, F6): refuses without a TTY like `order void` (`cli.py:183-185`); never allow-listed for an agent |
 | `registrar portfolio supersede NAME --from FILE` | person only, terminal | a new version row |
 | `registrar portfolio cash declare NAME AMOUNT CURRENCY --as-of D [--note]` | person only, terminal | money is the person's declaration |
-| `registrar portfolio list`, `show NAME [--json]` | Operator, Analyst (read) | current version and history |
-| `registrar portfolio positions [--portfolio NAME] --json` | Operator, Analyst, W10 | section 5 |
+| `registrar portfolio list`, `show NAME [--json]` | Operator (read) | current version and history |
+| `registrar portfolio positions [--portfolio NAME] --json` | Operator, W10 | section 5 |
 | `registrar portfolio pending --json` | Operator, W10 | section 5 |
-| `registrar portfolio fit THESIS_REF --json` | Analyst, Operator | read-only: does the plan fit each portfolio's rules (horizon, risk per trade, instrument, heat); numbers and `not_applicable` for unset rules; no verdict, no recommendation |
+| `registrar portfolio fit THESIS_REF --json` | Operator (also `finn fit`, WR9) | read-only: does the plan fit each portfolio's rules (horizon, risk per trade, instrument, heat); numbers and `not_applicable` for unset rules; no verdict, no recommendation |
 | `registrar order report ... [--portfolio NAME]` | Operator after read-back and explicit yes (`ask`) | the existing command plus the optional flag |
 
 Every JSON read carries `as_of`; where a price is used it carries the DataFeeder date used (D6). Only `fit` and `positions` may call the Server, for a last close, through the same price source as `track` (`Registrar/src/registrar/prices.py`); if it is unreachable they omit the price and say so. Held and pending membership never depends on the Server. Roles: `registrar_app` for writes, `registrar_ro` for reads, as `track-record` and `report weekly` already do (`cli.py:96-113`); no new role.
@@ -90,7 +100,7 @@ Every JSON read carries `as_of`; where a price is used it carries the DataFeeder
 
 The latest news item id comes from `GET /v1/tickers/{symbol}/news?limit=1` (proxy.md NF3).
 
-## 6. Interaction with W1 and the Analyst
+## 6. Interaction with W1 (the Analyst part is void in v2.0; see the v2.0 block)
 
 - Operator flow A step 5: the Operator runs `registrar portfolio list`, offers the portfolios, and after the person's go may show the portfolio's `max_risk_per_trade_bp` and cash as **values the person confirms**, never as silent defaults.
 - The Analyst, working a shared idea (`idea_published`), runs `registrar portfolio fit` per portfolio and cites the numbers (code output, not model text) in its thesis; Counsel reads the same numbers.
@@ -113,7 +123,7 @@ The latest news item id comes from `GET /v1/tickers/{symbol}/news?limit=1` (prox
 | P11 | W10 contract: Registrar unreachable keeps the last good set and marks age; with none, the degraded line is written |
 | P12 | a thesis subject `ES:FUT:front` is still refused by the subject regex (documents current behaviour until D12) |
 
-## 8. Futures question D12 - PENDING (owner's decision; not taken here)
+## 8. Futures question D12 - DECIDED in v2.0: data only (historical analysis below)
 
 D12 asks whether theses, plans or portfolios on futures are supported (design.md section 15, Open). This document **does not decide it**. Verified facts that bound it:
 
@@ -135,3 +145,27 @@ If the owner answers **no**: record it, keep `instruments` as `STOCK`/`ETF`, kee
 ## 10. Not verified
 
 That the pending definition matches the user's meaning; the latency of `user_accepted` reaching the Registrar (lifecycle rows travel in the outbox through the nightly hand-off, `Registrar/scripts/nightly.sh`, so a plan accepted today may not be pending in the Registrar until the next run: measure it, mitigation is an on-demand `filing pending` and `filing ingest` before W10 refreshes); that `registrar_ro` can read `lifecycle` and the plan content (it has SELECT on both schemas, `create_pg_role.sql:14`).
+
+## 11. Fit check and sizer (v2.0, W9, WR9)
+
+**Both are code, no model, deterministic.** A rule the user has not set means no output and a message naming the missing rule. Inputs are the thesis as read from Registrar-Hub (IF-B6, a typed copy, never its prose), the portfolio's definition and cash, and the last price from the Server. Prose from the Server is `untrusted_text` and never reaches these functions (WR10).
+
+**Fit check** (`finn fit THESIS_REF --portfolio NAME --json`, also `registrar portfolio fit`): one result per rule, each `pass | fail | not_applicable` with its numbers.
+
+| Rule | Passes when |
+| :--- | :--- |
+| horizon class | the thesis's class (swing or long-term) equals the portfolio's |
+| horizon length | the plan's `horizon_sessions` fits the portfolio's maximum |
+| risk/reward | the plan's `risk_reward` is at least the portfolio's minimum |
+| cash | cash covers the sized cost |
+| concentration | the position would not exceed the maximum percentage of equity in one name or sector |
+| maximum position | the position value does not exceed `max_position_value` |
+| instrument | the instrument type is in the portfolio's `instruments` |
+| entry status | last price versus the plan's zone: `in_zone`, `above_zone`, `below_zone`, `stale` (a quote older than the user's staleness number) |
+
+**Sizer** (`finn size THESIS_REF --portfolio NAME --json`): `shares = floor(min(risk_budget / (entry_price − stop_price), max_position_value / entry_price, cash / entry_price))`, with `risk_budget = max_risk_per_trade × equity` and the user's fee setting. Arithmetic is in exact decimals; `floor` is the only rounding. Output: `shares`, `cost`, `money_at_risk`, `pct_of_equity`, `profit_at_target`, `loss_at_stop`, `gate_state`, and the label **`PAPER` while the Server's go-live gate is closed (WR11)**. A result with `shares = 0` says which term bound it.
+
+**Frozen into the decision:** the fit result, the sizer output and the gate state at that moment (W7). The Operator cannot change, recompute or advise beyond them.
+
+**Tests first:** P-F1 an unset rule refuses and names it; P-F2 each fit rule has a pass and a fail case, including `stale`; P-F3 the sizer's three bounds, each binding in one case, with exact-decimal expected values (no float); P-F4 `PAPER` label present exactly while the gate is closed or unset; P-F5 a thesis with a model-supplied derived field is not an input (the Hub's recomputed values are used); P-F6 no network call carries a portfolio, cash or quantity (a request-capture test: only public GETs leave); P-F7 the same inputs give byte-identical output.
+
