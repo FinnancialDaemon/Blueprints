@@ -8,6 +8,17 @@ Read this first in the next session. Last updated 2026-12-04 (docs of Annex A me
 - The owner's numbers (Validator thresholds, Desk budgets and quotas, gate criteria, `max_filing_lag_sessions`, minimum sample size, Proxy limits) are **never invented**: leave them unset and make the code refuse and say what is missing.
 - Reply in English, short, decision-oriented, say what was not verified.
 
+## 0b. LATEST STATE (2026-12-06) — supersedes the Task 2 PROGRESS note below
+Owner lifted the "no push / no live" limits on 2026-12-05 ("the machine is yours"). Decisions taken: Hub selector flag is `--plane {registrar,hub}` (`--instance` keeps its source-filter meaning); PG `release` role keeps its meaning (human `gate release`); the Hub is fed only by file-handoff ingest. Recorded in `docs/server/registrar-hub.md` v0.2 section 12.
+**Built, committed locally (tests pass; PG tests ran only on throwaway clusters):**
+- `Screener` branch `build-pure-core` (no remote): config, PG layer, schema + append-only triggers, profile/config CLI, DataFeeder and EventHub clients, `run` (EOD, atomic, point-in-time), outbox, tokens, REST, daemon, `grade`, `drop`, `outbox`, install.sh/setup.sh/lock/systemd. 239 passed + 25 PG skips (264 with PG).
+- `Registrar` branch `build-hub` (on `v2-rules`): `hub-shadow-1` labelling mode (19 golden tests), plane flag, hub schema (migrations 0027-0028), Desk-bundle ingest with late-filing guard, hub tracking and `idea_grade`. 851 passed, 36 PG skips (887 with a hub test DB).
+- `InfraSetup` branch `v2-rules`: Screener in findaemon, units, backup, profiles, v2.0 OpenCode config. All 8 test scripts green.
+**Not built:** Registrar-Hub gate (week-clustered), read API, outbox+relay, stats; Desk (S12); W13 Operator Tools; Proxy (S6); Server Operator; `screener doctor`, `tokens rotate|audit`, coverage route, GAP-27 guard, NewsFeeder-based filters; findaemon entries for hub/desk/proxy.
+**Not done:** the full code review, a live start of any daemon, end-to-end run against real DataFeeder/EventHub, merges.
+**Open owner items:** Screener has no remote (needs one to push); Screener is opt-in in InfraSetup (`--include screener`); failed-token lockout number unset; Validator/Desk/gate/lag/sample numbers unset (never invent); ticker-request limits PENDING A6.
+**Next session prompt:** `NEXT_SESSION_PROMPT.md`.
+
 ## 1. STATE
 - Blueprint v2.0 adopted; Annex A **docs** done and merged (RULES.md, `docs/proxy.md` v0.3, `docs/server/*` including new `desk.md` and `registrar-hub.md`, `docs/workstation/*` including new `operator-tools.md`, `multiuser.md`, `install-profiles.md`, ticker plan). `design.md` canonical and mirror hashes identical (`7a9960f2bbb7767865be3934bcb2a965462b5149d62d714694adcbf3c185bfb6`).
 - **Nothing has been built for v2.0.** Code repos still hold v1.4 behaviour.
