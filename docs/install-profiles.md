@@ -1,7 +1,12 @@
 # Install profiles: Server, Workstation, Full
 
 **Authority:** this document describes what `InfraSetup/setup.sh --profile server|workstation|full` does. It adds detail and changes nothing in `design.md` (4.1 to 4.3, 4.11, 4.12, 5.1, 12). If anything here seems to contradict `design.md`, `design.md` wins and the conflict goes to the owner.
-**Status:** 2026-12-02, branch `install-profiles` of InfraSetup, offline tests only (`tests/test_install_profiles.sh`). **Nothing was run on a real host.**
+**Status:** 2026-12-06, InfraSetup branch `v2-rules` (built on `install-profiles`, none merged), offline tests only (`tests/test_install_profiles.sh`). **Nothing was run on a real host.**
+
+**Built since 2026-12-04 (2026-12-06 update).**
+- **Screener (S5) is built and installable, opt-in:** `--profile server --include screener` adds the unit `findaemon-screener` (8705), its own database (`--pg-db-screener`, default `screener`), backup, `findaemon` entries, and optional timers `findaemon-screener-run|grade|drop` (only when `--screener-run-calendar|grade-calendar|drop-calendar` is given; no default calendar, calendars are validated). It stays opt-in because the Screener repository has no git remote (`SCREENER_URL` defaults to a placeholder). Its profile, settings and tokens stay the owner's.
+- The v2.0 OpenCode config generator was updated (read-only slots, credential deny, no waker launcher), and the Workstation waker is no longer a Server component.
+- **Desk (S12) and Proxy (S6) are built locally, not installed:** repositories `Desk` (branch `build-desk`) and `Proxy` (branch `build-proxy`), no remote, never run on a real host. `setup.sh` has no entry for either, `findaemon` does not manage them, and the Proxy only ships a systemd unit template (`deploy/systemd/findaemon-proxy.service`) for InfraSetup to adopt. Registrar-Hub (`build-hub`) is likewise not installed by any profile.
 
 **v2.0 amendment (Annex A, 2026-12-04).** This document describes the InfraSetup branch `install-profiles` as of v1.4 and is **not yet updated in code**. Against blueprint v2.0 the profiles must change as follows (work for the InfraSetup amendment, not done here):
 1. **`--profile server`** adds the services Screener (8705), **Registrar-Hub (8707, `registrar --instance hub`, database `registrar_hub`)** and **Desk (8706, intake daemon; the run job under OS user `findaemon-desk`)**, and the Proxy in Remote mode; five databases (`datafeeder`, `newsfeeder`, `screener`, `registrar_hub`, `desk`). The Server installs **no Workstation Registrar** and no Analysts toolkit (the toolkit's code moves under the Desk). `findaemon-sysop` and `findaemon-desk` are created on Linux.
@@ -39,7 +44,7 @@ All three: `--dry-run` first (lists every step and what is not built); `--yes` n
 - Installs: PostgreSQL 16 (+TimescaleDB), DataFeeder 8703, NewsFeeder 8701, EventHub 8704, service account, `/opt/findaemon`, `/var/lib/findaemon`, systemd units and target (`findaemon`), nightly backup timer, token-check timer, final `deploy/verify.sh`.
 - Needs `--backup-dir` (no default). `--offbox-cmd`, `--token-check-days` as before.
 - **Changed:** Analysts, Registrar and agentic_trading are no longer installed. `--include analysts|registrar|trading` (repeatable) brings them back on purpose; the plan then says they are outside design.md 4.3. `--scan-calendar` needs `--include analysts` (it requests the Analysts' scan).
-- Stubs printed in the plan (nothing installed): Screener S5 (8705), Proxy S6, Server Operator S11 and runbook S10, the onboarding script.
+- Screener S5 (8705) is installed only with `--include screener` (see the 2026-12-06 update above). Stubs printed in the plan (nothing installed): Proxy S6, Desk S12, Registrar-Hub S13, Server Operator S11 and runbook S10, the onboarding script.
 - Stages: 1 apt prerequisites and PostgreSQL; 2 account, checkouts, roles, feeders, EventHub; 3 units, backups, timers; 4 Verification.
 
 ### 3.2 `--profile workstation` (the person's machine, no sudo, user-level)
@@ -61,8 +66,9 @@ All three: `--dry-run` first (lists every step and what is not built); `--yes` n
 | Not built | Blocks | Shown as |
 | :--- | :--- | :--- |
 | Workstation containers: `finn-workstation`, `finn-pg`, `compose.workstation.yml` (5.1, 5.6 item 1) | the supported Workstation delivery; the native install is a development convenience | "NOT BUILT" in every workstation/full plan |
-| Proxy S6, Remote mode, onboarding script (4.13 items 5, 9) | a Workstation on another machine; a second user. Clients accept loopback URLs only (E3), so `workstation` works against a Server on the same machine | "NOT BUILT" |
-| Screener S5 (4.13 item 1) | shared ideas and grades; no unit, no database, no port 8705 | "NOT BUILT" in the server plan |
+| Proxy S6 installed (code built locally, branch `build-proxy`, never run live), Remote mode, onboarding script (4.13 items 5, 9) | a Workstation on another machine; a second user. Clients accept loopback URLs only (E3), so `workstation` works against a Server on the same machine | "NOT BUILT" (InfraSetup has no entry) |
+| Desk S12 and Registrar-Hub S13 installation (code built locally, branches `build-desk`, `build-hub`) | shared thesis making and record on a host | "NOT BUILT" (InfraSetup has no entry) |
+| Screener S5 default install (built, branch `build-pure-core`, no remote) | installed only on request: `--include screener`; not part of the default server plan until the repository has a remote | "NOT installed by default" in the server plan |
 | Server Operator S11, runbook S10 | operating the Server by an agent; the owner operates by hand | "NOT BUILT" |
 | Registrar publishing to the private hub (W7, IF-W19); kind registry of the private hub | private events from the Registrar; the hub starts with no kinds | "NOT BUILT" |
 | `findaemon` support for the private hub and Screener (4.13 item 4) | `findaemon start/status/check` do not cover instance `local`; start it with the printed command | printed next step |

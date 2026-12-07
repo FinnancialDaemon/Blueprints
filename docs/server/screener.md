@@ -102,8 +102,8 @@ A profile is a JSON body, `screener profile set FILE` validates it, hashes it an
     "holidays": ["2026-12-25"]             # optional: dates the owner treats as non-sessions, for session counting ahead [GAP-8]
   },
   "pipelines": {
-    "swing":    { "enabled": true,  "horizons": [5, 10, 15], "strategies": [ STRATEGY, ... ] },
-    "longterm": { "enabled": false, "horizons": [30, 90, 180, 365], "strategies": [ ... ] }
+    "swing":    { "enabled": true,  "universe_list": "universe", "horizons": [5, 10, 15], "strategies": [ STRATEGY, ... ] },   # universe_list: required (GAP-19)
+    "longterm": { "enabled": false, "universe_list": "universe", "horizons": [30, 90, 180, 365], "strategies": [ ... ] }
   },
   "grade": {
     "benchmarks": { "STOCK": "SPY", "ETF": "SPY" },   # per asset class, members of list `benchmarks`
@@ -526,7 +526,7 @@ Politics have no defaults; every command that stores politics prints what it sto
 | `screener runs list [--kind K] [--limit N]`, `screener ideas show ID`, `screener runs prune --kind K --older-than D` | read-mostly conveniences; `prune` refuses unless `--kind drop` |
 | `screener requests list \| show SYM \| reject SYM --reason CODE` (PENDING A6) | owner's queue |
 | `screener outbox status \| drain` | publish backlog |
-| `screener doctor` | read-only checks: DB reachable, schema version, token files modes, DataFeeder reachable, lists `universe`, `priority`, `benchmarks` present and non-empty, EventHub kinds registered (via `GET /v1/kinds` with the Screener's own read token? it has none: reports "not checked" **[GAP-26]**), active profile present |
+| `screener doctor` | **exit codes (proposed, owner to confirm): 0 all checks ok, 3 database or DataFeeder unreachable, 1 any other failed check** (the code does this). Read-only checks: DB reachable, schema version, token files modes, DataFeeder reachable, lists `universe`, `priority`, `benchmarks` present and non-empty, EventHub kinds registered (via `GET /v1/kinds` with the Screener's own read token? it has none: reports "not checked" **[GAP-26]**), active profile present |
 
 ## 10. Failure modes (what happens, what is recorded, what is published)
 
@@ -578,3 +578,23 @@ Error vocabulary is fixed (no provider text ever stored): `feeder_unavailable`, 
 13. **Privacy** (A6 only, written with it): the request path stores no token id and no timestamp finer than a date; `GET` of an unrequested symbol returns `unknown`; futures and index symbols refused.
 
 Build order inside the component, following 4.13 and 12 step 1: (a) profile and settings, (b) snapshot functions, (c) `run` with eod and screen, (d) outbox and event kinds, (e) REST read routes and tokens, (f) `grade`, (g) `drop`, (h) findaemon and unit files, (i) A6 pieces last.
+
+## 13. Build status, 2026-12-06 (local branch `build-pure-core`, head after `82c90aa`, not merged, no remote)
+
+312 tests with PostgreSQL, 282 without. Smoke on 2026-12-06 ran the daemon and jobs on a throwaway PostgreSQL with a fake DataFeeder and a fake EventHub. The live DataFeeder (port 8703; 8701 is NewsFeeder) was not exercised beyond health; `drop` was untested (Sunday).
+
+**Built beyond section 9 as first drafted:** `doctor`, `tokens rotate|audit`, `runs list`, `ideas show`, `requests list|show|reject`, `coverage` job (owner numbers from settings; refused when unset), event `ticker_status`, TRUNCATE statement triggers on the append-only tables.
+
+**GAP status in the code** (the authority on closed gaps stays `design.md` v2.0 Annex B and `README.md`):
+
+| GAP | State |
+| :--- | :--- |
+| 1 (verb collision) | built as recommended: daemon `serve|start|stop|status`, jobs `run|grade|drop` |
+| 19 (asset class) | built: the profile requires `pipelines.<p>.universe_list` (profile body schema above). **This changes the profile hash** of every profile written before it. |
+| 26 (doctor and kinds) | built as "not checked": the Screener holds no EventHub read token, so `doctor` prints `not checked` for kinds |
+| 27 (second profile on a screened day) | built: `screener run` refuses unless `--allow-reprofile` |
+| 42 (rotation grace) | built: `tokens rotate` grace at most 1 day, lifetime kept |
+
+**Not built:** `runs prune`; `requests.allowed_types` setting; REST coverage route; NewsFeeder-based filters; `drops.event_id` stays unfillable; the failed-token lockout number is unset (owner).
+
+**Choices made in code, pending owner confirmation:** `doctor` exit codes (section 9); `no_prev_close` reused for a price of zero or less (no new skip reason); `requests reject --reason` is a code (lowercase letters, digits and `_`, starting with a letter); semantics of `coverage` as built.

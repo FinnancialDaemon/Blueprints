@@ -1,6 +1,6 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-04 (docs of Annex A merged to `main` at `5b24467`).
+Read this first in the next session. Last updated 2026-12-06 (section 0b is current; the rest is older history).
 
 ## 0. STANDING ORDERS FROM THE OWNER (2026-12-04)
 - **Follow blueprint v2.0 as written** (`design.md`, frozen). Do not propose reordering or trimming the build (memory `feedback-follow-v2-design`).
@@ -8,16 +8,45 @@ Read this first in the next session. Last updated 2026-12-04 (docs of Annex A me
 - The owner's numbers (Validator thresholds, Desk budgets and quotas, gate criteria, `max_filing_lag_sessions`, minimum sample size, Proxy limits) are **never invented**: leave them unset and make the code refuse and say what is missing.
 - Reply in English, short, decision-oriented, say what was not verified.
 
-## 0b. LATEST STATE (2026-12-06) — supersedes the Task 2 PROGRESS note below
-Owner lifted the "no push / no live" limits on 2026-12-05 ("the machine is yours"). Decisions taken: Hub selector flag is `--plane {registrar,hub}` (`--instance` keeps its source-filter meaning); PG `release` role keeps its meaning (human `gate release`); the Hub is fed only by file-handoff ingest. Recorded in `docs/server/registrar-hub.md` v0.2 section 12.
-**Built, committed locally (tests pass; PG tests ran only on throwaway clusters):**
-- `Screener` branch `build-pure-core` (no remote): config, PG layer, schema + append-only triggers, profile/config CLI, DataFeeder and EventHub clients, `run` (EOD, atomic, point-in-time), outbox, tokens, REST, daemon, `grade`, `drop`, `outbox`, install.sh/setup.sh/lock/systemd. 239 passed + 25 PG skips (264 with PG).
-- `Registrar` branch `build-hub` (on `v2-rules`): `hub-shadow-1` labelling mode (19 golden tests), plane flag, hub schema (migrations 0027-0028), Desk-bundle ingest with late-filing guard, hub tracking and `idea_grade`. 851 passed, 36 PG skips (887 with a hub test DB).
-- `InfraSetup` branch `v2-rules`: Screener in findaemon, units, backup, profiles, v2.0 OpenCode config. All 8 test scripts green.
-**Not built:** Registrar-Hub gate (week-clustered), read API, outbox+relay, stats; Desk (S12); W13 Operator Tools; Proxy (S6); Server Operator; `screener doctor`, `tokens rotate|audit`, coverage route, GAP-27 guard, NewsFeeder-based filters; findaemon entries for hub/desk/proxy.
-**Not done:** the full code review, a live start of any daemon, end-to-end run against real DataFeeder/EventHub, merges.
-**Open owner items:** Screener has no remote (needs one to push); Screener is opt-in in InfraSetup (`--include screener`); failed-token lockout number unset; Validator/Desk/gate/lag/sample numbers unset (never invent); ticker-request limits PENDING A6.
-**Next session prompt:** `NEXT_SESSION_PROMPT.md`.
+## 0b. LATEST STATE (2026-12-06) — supersedes every older progress note below
+Owner lifted the "no push / no live" limits on 2026-12-05 ("the machine is yours"). Earlier decisions: Hub selector is `--plane {registrar,hub}`; PG `release` role keeps its meaning; the Hub is fed only by file-handoff ingest (`docs/server/registrar-hub.md` section 12).
+
+**Built, local branches, NONE merged (heads and tests as checked 2026-12-06):**
+
+| Repo | Branch (head) | Tests | Remote |
+| :--- | :--- | :--- | :--- |
+| Screener | `build-pure-core` (head after `82c90aa`) | 312 with PG, 282 without | none |
+| Registrar | `build-hub` (`da5d5f3`; on `v2-rules`) | 969 with PG, 656 without | origin |
+| InfraSetup | `v2-rules` (`1bf114e`) | offline scripts | origin |
+| Desk | `build-desk` (`0342242`, plus the CLAUDE.md commit) | 149 with PG and the e2e test with Hub ingest | none |
+| Proxy | `build-proxy` (`9ca162c`) | 564 (stdlib, no h11; 42 routes) | none |
+| Analysts | `build-w13` (`3fb8cc2`; on `v2-rules`; code in `src/finn`) | 2199 passed | origin |
+
+- **Screener:** adds `doctor`, `tokens rotate|audit`, `runs list`, `ideas show`, `requests list|show|reject`, `coverage`, event `ticker_status`; profile now requires `pipelines.<p>.universe_list` (GAP-19, changes the profile hash); `--allow-reprofile` (GAP-27); TRUNCATE triggers. Detail: `docs/server/screener.md` section 13.
+- **Registrar-Hub:** migrations 0027-0031; week-clustered gate; read API (`serve`, `token`, `gate-snapshot`); outbox + relay; `outbox_done` table instead of delete; `hub_settings` owner keys; owner-DSN `settings set`; review fixes. Detail: `registrar-hub.md` section 12 update.
+- **InfraSetup:** review fixes (calendar validation, waker removed from the server target, OpenCode read-only slots, credential deny). Screener installable with `--include screener`; nothing for Desk, Proxy or Hub.
+- **Desk:** new repo; intake daemon, run job, Validator, bundle outbox, e2e into Hub ingest.
+- **Proxy:** new repo; 42 allow-listed routes; owner numbers unset.
+- **Analysts W13:** Operator content rewritten in `deploy/operator_workspace`; **the live Operator folder is NOT updated**; render with `deploy/render_operator.sh`.
+
+**Not built:** Screener `runs prune`, `requests.allowed_types`, REST coverage route, NewsFeeder filters, `drops.event_id` unfillable. Desk real host adapter, HTTP evidence reader, LONG_TERM ETF plan (O3), `start|stop|status`, tokens rotate/audit. Server Operator S11. `findaemon` entries for hub, desk, proxy. Hub: role-level PG custody, raw-bars reader. Installing any of these on a host.
+
+**Not verified:** live smoke on 2026-12-06 ran the Screener and the Hub on a throwaway PostgreSQL with a fake DataFeeder and fake EventHub only. The live DataFeeder is on port **8703** (8701 is NewsFeeder) and was exercised only through health. `drop` untested (Sunday). Nothing ran on a Linux host, nothing ran against real EventHub. Desk, Proxy and W13 never ran against the real services. W13 MCP not tested over real stdio.
+
+**Needs a git remote (owner):** Screener, Desk, Proxy (no remote; cannot be pushed).
+
+**Open owner decisions (proposals in the code or docs, not decided):**
+- Screener: `doctor` exit codes (0 ok, 3 database or DataFeeder unreachable, 1 other); `no_prev_close` reused for a price of zero or less; `requests reject --reason` format (a code: lowercase letters, digits, `_`); `coverage` semantics as built.
+- Desk: cap period mismatch; submissions processed before ideas; DISCARD placeholder; ATR window 15 and dollar-volume window 20.
+- Proxy: whether to allow `h11`; certificate handling; O1 to O4 of `docs/proxy.md`.
+- W13: fit and size proposals; default of `FINN_AGENT_ROLE`; base URL convention.
+- Hub: `strategy` field in the read API; shape of `/v1/theses` listing; EventHub registry keys for `thesis_published` and `thesis_updated`; `outbox_done` instead of `published_at`.
+- Older open: D33, D34, system rejections public, `desk.md` O1 to O5, `registrar-hub.md` O2 to O5, `operator-tools.md`, `containers.md`.
+
+**Owner numbers still unset (never invent):** Screener failed-token lockout; ticker-request limits (PENDING A6); coverage numbers; Validator thresholds; Desk budgets and quotas; `max_filing_lag_sessions`, `calendar_symbol`, `min_sample_size`, `confidence_level`, bootstrap seed and resamples, gate criteria (`gate_min_closed_filled`, `gate_min_span_days`, `gate_min_mean_excess_pct`); Proxy limits (every key of `proxy.toml`).
+
+**Next steps:** (1) owner creates git remotes for Screener, Desk, Proxy, then push the branches (never merge unasked); (2) apply the Operator render (`Analysts/deploy/render_operator.sh`) to the live Operator folder after a backup; (3) install on a Linux host and run the real smoke; (4) owner decides the numbers and the open decisions above; (5) remaining unbuilt items; see `NEXT_SESSION_PROMPT.md`.
+**Docs updated 2026-12-06 (branch `docs-2026-12-06`):** `docs/install-profiles.md`, `docs/server/screener.md` (section 13), `docs/server/registrar-hub.md` (section 12 update), this file. `design.md` untouched (both copies).
 
 ## 1. STATE
 - Blueprint v2.0 adopted; Annex A **docs** done and merged (RULES.md, `docs/proxy.md` v0.3, `docs/server/*` including new `desk.md` and `registrar-hub.md`, `docs/workstation/*` including new `operator-tools.md`, `multiuser.md`, `install-profiles.md`, ticker plan). `design.md` canonical and mirror hashes identical (`7a9960f2bbb7767865be3934bcb2a965462b5149d62d714694adcbf3c185bfb6`).
