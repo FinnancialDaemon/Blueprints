@@ -1,6 +1,6 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-06 (section 0b is current; the rest is older history).
+Read this first in the next session. Last updated 2026-12-06, evening (section 0a is the newest; then 0b; the rest is older history).
 
 ## 0. STANDING ORDERS FROM THE OWNER (2026-12-04)
 - **Follow blueprint v2.0 as written** (`design.md`, frozen). Do not propose reordering or trimming the build (memory `feedback-follow-v2-design`).
@@ -8,12 +8,21 @@ Read this first in the next session. Last updated 2026-12-06 (section 0b is curr
 - The owner's numbers (Validator thresholds, Desk budgets and quotas, gate criteria, `max_filing_lag_sessions`, minimum sample size, Proxy limits) are **never invented**: leave them unset and make the code refuse and say what is missing.
 - Reply in English, short, decision-oriented, say what was not verified.
 
-## 0b. LATEST STATE (end of 2026-12-06) — supersedes every older progress note below
+## 0a. INTERVIEW AND RADAR PORT (2026-12-06 evening) — newest
+Owner interview done; every answer is verbatim in `DECISIONS.md` under "2026-12-06 interview". Summary:
+- **Decided:** Screener radar port: all four key groups, ATR stays mean-15, earnings styles as filter sets (no composite score), confirmed-earnings rule, market cap dropped (use `avg_dollar_volume`). Hub: `outbox_done` accepted, relay `registrar_tracker`, reader `registrar_ro`, `strategy` = Screener pipeline name, `/v1/theses` filters ticker/status/origin/since newest first. Desk proposals accepted (DB role script in InfraSetup, allow-list, secrets 710 group). Proxy O1-O4, no h11, certs from the reverse proxy accepted. Screener code choices accepted as built. W13 proposals accepted. S11 opt-in, journal 200, systemd only. Radar follow-up: unflagged earnings = unconfirmed, strict windows, 252 bars per run, `sma50_over_sma200` is a ratio.
+- **Built:** Screener branch `radar-port` (from `build-pure-core`, head `301003f`): nine new snapshot keys, `jobs.earliest_confirmed`; 311 passed, 31 PG skipped. Not verified against real DataFeeder or PG. `screener.md` sections 4.6, 7.2 and 13 updated on `docs-2026-12-06`.
+- **Operator render: HELD by the owner.** Backup `Operator.bak-20261206` exists, live Operator untouched. Blocked anyway: `Analysts/.venv` has no setuptools (no `finn` script, offline), and `~/.finn` has no Server URL or token. Revisit when a Server and read token exist, or when a local setuptools wheel is approved.
+- **Still unset (owner "will type" or "later"):** gate stats (seed, resamples, `min_sample_size`, confidence), gate rules (closed-filled, span, mean excess, `max_filing_lag_sessions`, `calendar_symbol`), scoreboard numbers, Desk numbers, Proxy numbers, Screener lockout and `requests.*`, Validator profile, portfolio rules, ETF plan keys, Desk LLM host and credential, git remotes for Screener/Desk/Proxy, DataFeeder read token (8703). Not asked: EventHub kind registration, portfolio rules, raw-bars rescaling rule, D33/D34.
+- **Blocked next steps:** 3 Desk LLM adapter (host), 4 ETF plan (keys), 5 real DataFeeder integration (token), 6 Ubuntu install (no host), applying numbers (`screener config set`, `registrar --plane hub settings set`, `desk settings set`, `proxy.toml`).
+- **No remote yet (cannot be pushed):** Screener, Desk, Proxy.
+
+## 0b. STATE BEFORE THE INTERVIEW (2026-12-06) — supersedes every older progress note below, except 0a
 Owner lifted the "no push / no live" limits on 2026-12-05. Decisions: Hub selector `--plane {registrar,hub}`; PG `release` role keeps its meaning; Hub fed only by file-handoff ingest.
 
 | Repo | Branch (head) | Tests | Remote |
 | :--- | :--- | :--- | :--- |
-| Screener | `build-pure-core` (`08b8686`) | 333 with PG, 302 without | none |
+| Screener | `radar-port` (`301003f`, from `build-pure-core` `08b8686`) | 311 passed, 31 PG skipped (the 333 count was on `build-pure-core` with PG) | none |
 | Desk | `build-desk` (`b3a465b`) | 199 with PG + Hub e2e | none |
 | Proxy | `build-proxy` (`9ca162c`) | 564 (stdlib, no h11) | none |
 | Registrar | `build-hub` (`f96c597`) | 987 PG / 661 non-PG | origin |

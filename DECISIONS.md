@@ -58,3 +58,38 @@ Recorded from the owner's interview answers. They are in `design_v2.0_DRAFT.md` 
 **Trade-offs accepted by the owner (2026-12-03):** no private analysis (Analyst and Counsel only on the Server); grading is Server-only, so an idea never submitted is not graded; portfolio-aware judgment is deterministic only (fit check and sizer); a submission discloses a ticker. Dismissed: a note about the `yahoo` futures adapter's terms (the owner will use it regardless).
 
 **Open:** D33 Predictor placement (decide at build step 7). D34 confirm user submissions as build step 2. Also confirm that system discards and Counsel rejections are public (draft Annex C).
+
+## 2026-12-06 interview (answers recorded verbatim; owner's words, not agent decisions)
+### Radar port (Screener)
+- Snapshot keys: "All four (Recommended), excess_20/60 only, excess + move_3d_atr, Later" (all four options ticked, contradictory; clarification asked, see below).
+- ATR: "Keep mean-15 (Recommended)".
+- Earnings styles: "Filter sets (Recommended)".
+- Radar rest: "Confirmed-earnings rule (Recommended), Market cap filter, Scoreboard statistics". Sector job: not selected.
+- Clarification, snapshot keys: "All four keys (Recommended)".
+- Market cap source: "Dollar-volume floor instead (Recommended)" (market cap dropped; use avg_dollar_volume).
+- Scoreboard statistics numbers (seed, resamples, min sample): "I will give them (Recommended)" (numbers still to be typed by owner; none set).
+### Hub
+- Gate stats (bootstrap_seed, bootstrap_resamples, min_sample_size, confidence_level): "I will type them (Recommended)" (no values typed yet; unset).
+- Gate rules (gate_min_closed_filled, gate_min_span_days, gate_min_mean_excess_pct, max_filing_lag_sessions, calendar_symbol): "I will type them (Recommended)" (no values typed yet; unset).
+- outbox_done deviation and relay=registrar_tracker / reader=registrar_ro: "Accept both (Recommended)".
+- strategy field and /v1/theses listing: "Defaults I propose (Recommended)" = strategy is the Screener pipeline name; listing filters ticker, status, origin, since; newest first; limit/after paging as built.
+### Desk
+- LLM host and credential: "Later (Recommended)".
+- Desk numbers (budgets, quotas, caps, retention_days): "Later (Recommended)".
+- Desk proposals (DB bootstrap owner, run-job allow-list, secrets scheme, submissions before ideas, DISCARD placeholder, cap period mismatch): "Accept as proposed (Recommended)" = DB role script in InfraSetup; allow-list DataFeeder, NewsFeeder, Screener, Hub, LLM host only; secrets 710 group dir.
+- LONG_TERM ETF plan key set: "Later (Recommended)".
+### Proxy and Screener
+- Proxy limits, timeouts, coverage.mode: "Later (Recommended)".
+- Proxy O1-O4, h11, certificate source: "Accept as proposed (Recommended)" = health routes public; P11 blocks rest of the minute; stream cap per address; no coverage route yet; stdlib only (no h11); certificates from the reverse proxy, not the Proxy.
+- Screener numbers (lockout, requests.*, allowed_types source, Validator profile): "Later (Recommended)".
+- Screener code choices (doctor exit codes, no_prev_close reuse, reject reason format, coverage semantics, drops.run_id FK left as is, failed runs not pruned, news_unavailable per run): "Accept as built (Recommended)".
+### W13/Operator, InfraSetup, remotes
+- W13 proposals (fit/size, FINN_AGENT_ROLE fail-closed least privilege, base URL, disclosure wording, O3 user-typed symbol): "Accept as proposed (Recommended)".
+- Apply Operator render to live folder: "Yes, after backup (Recommended)".
+- InfraSetup/S11: "Opt-in, 200 lines, systemd only (Recommended)".
+- Git remotes (Screener, Desk, Proxy) and DataFeeder read token (8703): "Not now (Recommended)".
+### Still unset after this interview (never invent)
+Gate stats and gate rules (owner said "I will type them", nothing typed), scoreboard seed/resamples/min sample, Desk numbers, Proxy numbers, Screener lockout/requests.*, Validator profile, portfolio rules, ETF plan keys, LLM host. Not asked this round: EventHub kind registration, portfolio rules, raw-bars rescaling rule, Hub/Desk D33/D34 older items.
+### Radar port follow-up (Screener branch radar-port, head 301003f)
+- Earnings entry without `confirmed` flag treated as unconfirmed; 52w/60d windows strict (null on short history); minimum 252 bars read per run; `sma50_over_sma200` is a plain ratio (above = greater than 1): "Accept all four recommended choices".
+- Operator render: "hold the render" (not applied; backup Operator.bak-20261206 exists; revisit when a Server and read token exist, or setuptools wheel is approved).

@@ -1,10 +1,10 @@
-Read /Users/<user>/FinnancialDaemon/Blueprints/CONTINUE_HERE.md (sections 0b and 0c first), then docs/server/radar-to-screener.md, then memory files feedback-follow-v2-design and priority-three-objectives.
+Read /Users/<user>/FinnancialDaemon/Blueprints/CONTINUE_HERE.md (sections 0a, 0b and 0c first), then docs/server/radar-to-screener.md, then memory files feedback-follow-v2-design and priority-three-objectives.
 
 Standing orders: follow blueprint v2.0 as written (design.md frozen, never edit either copy); feature branches, tests first; push branches only, never merge; you may touch this machine's live install but back up first and say what you touched; never invent my numbers; English, short, say what was not verified; use subagents.
 
 State: everything is built on local branches, none merged (CONTINUE_HERE 0b has heads, tests, not built, not verified). Screener, Desk and Proxy have no git remote: ask me for them in the interview.
 
-STEP 0 (do this first, I am asleep when the session may start; I will answer when I wake): INTERVIEW ME.
+STEP 0 (UPDATE 2026-12-06 evening: the interview was done; answers are in DECISIONS.md. Do not repeat it. Ask only about items still unset, listed in CONTINUE_HERE 0a. Original text follows.) (do this first, I am asleep when the session may start; I will answer when I wake): INTERVIEW ME.
 - Collect every open owner decision and every unset owner number from CONTINUE_HERE 0b, from docs/server/radar-to-screener.md (last section), and from the "Open" and "O-items" lists at the end of desk.md, registrar-hub.md, operator-tools.md, proxy.md, screener.md section 13.
 - Ask with AskUserQuestion, 3-4 questions per round, grouped by component (Screener, Desk, Hub, Proxy, W13/Operator, InfraSetup/S11, Radar port). Each question stands alone, offers 2-4 options with your recommendation first, and says in one line what it blocks. For a number I must give, offer "I will give it" plus sensible ranges only as labelled examples, never as defaults.
 - Record every answer verbatim as you go in Blueprints/DECISIONS.md under a dated heading "2026-12-0x interview" (create the section; do not edit design.md). If I answer "later" or "you decide", write that, do not guess a number.

@@ -126,9 +126,9 @@ STRATEGY = {
 }
 ```
 
-*Filter vocabulary (closed, declarative, no expressions, no code).* `op` is one of `>= <= > < == !=`. `field` is one of the numeric snapshot keys (`close`, `adjusted_close`, `atr_pct_15`, `avg_dollar_volume`, `ema20`, `ema50`, `rel_volume`, `news_count_3d`), the derived numbers `close_over_ema20_bp`, `ema20_over_ema50_bp`, `sessions_to_earnings` (null when no known report), or the boolean `earnings_within_15_sessions` (`op` `==` / `!=` with `true` / `false`). A filter on a null value is false (the symbol is not a candidate; never an error). Derived fields are pure functions of snapshot values and `as_of`, so any idea can be re-derived from its stored snapshot.
+*Filter vocabulary (closed, declarative, no expressions, no code).* `op` is one of `>= <= > < == !=`. `field` is one of the numeric snapshot keys (`close`, `adjusted_close`, `atr_pct_15`, `avg_dollar_volume`, `ema20`, `ema50`, `rel_volume`, `news_count_3d`), the derived numbers `close_over_ema20_bp`, `ema20_over_ema50_bp`, `close_over_sma200_bp`, `sma50_over_sma200`, `excess_20_pp`, `excess_60_pp`, `range_52w_pos`, `drawdown_60d_pct`, `drawdown_52w_pct`, `return_5d_pct`, `move_3d_atr`, `sessions_to_earnings` (null when no known report), or the boolean `earnings_within_15_sessions` (`op` `==` / `!=` with `true` / `false`). A filter on a null value is false (the symbol is not a candidate; never an error). The nine keys added on 2026-12-06 (radar-port, section 7.2) are windowed and strict: a short history gives null, so a filter on them is false. Derived fields are pure functions of snapshot values and `as_of`, so any idea can be re-derived from its stored snapshot.
 
-*Mapping to the existing Analysts logic (4.13 item 2).* The earnings run-up filter's window and floor map to `sessions_to_earnings` filters and an `avg_dollar_volume` floor. Its market-cap floor has no snapshot key; the closed snapshot set has no market cap **[GAP-11]**. The sector radar's relative-strength signals have no snapshot key either. **Recommended:** ship the first `swing` pipeline with price, volume and earnings filters only; adding `market_cap_usd` and relative-strength keys is additive within `/v1` (blueprint "Adding a key is additive") and is decided when the extraction is built.
+*Mapping to the existing Analysts logic (4.13 item 2).* The earnings run-up filter's window and floor map to `sessions_to_earnings` filters and an `avg_dollar_volume` floor. Its market-cap floor has no snapshot key; the closed snapshot set has no market cap **[GAP-11]**, and market cap is dropped (2026-12-06, radar-port): use `avg_dollar_volume`. The sector radar's relative-strength signal is covered by `excess_20_pp` and `excess_60_pp` (return minus benchmark). Adding keys stays additive within `/v1` (blueprint "Adding a key is additive").
 
 ## 5. Tables (database `screener`, PostgreSQL 16)
 
@@ -355,13 +355,13 @@ screen(P, D, T0, universe):
   # reads: ALL must succeed, else fail('feeder_unavailable'); HTTP 429/5xx/timeout/401/403 are failures, never skips
   bars = {}                                           # symbol -> list of bars ascending, last N = P.eod.min_bars + slack
   for chunk in chunks(universe + benchmarks, 100):
-     r = GET df /v1/bars?symbols=chunk&end=D&limit=LOOKBACK&asof=T0       # LOOKBACK = max(min_bars, ema_slow+10, 60)
+     r = GET df /v1/bars?symbols=chunk&end=D&limit=LOOKBACK&asof=T0       # LOOKBACK = max(min_bars, ema_slow+10, 60, 252)
      bars.update(r.bars)
   # empty bars list is 200 with [] in DataFeeder (not 404): record skipped 'no_data'
   earnings = GET df /v1/earnings/calendar?from=D+1&to=D+W&limit=5000      # W = 40 calendar days, <= 93. NOT in IF-S6's route list [GAP-46]
      if earnings.truncated: fail('earnings_truncated')                    # a partial calendar would make "no earnings" false
-     keep only rows with confirmed == true; count unconfirmed per symbol in run.skipped? no: just count
-  next_earn[sym] = min(report_date) among kept rows            # null when none; NOT proof there is no report (stored data only)
+     keep only rows with confirmed == true (an entry without a confirmed flag is unconfirmed); just count the rest
+  next_earn[sym] = min(report_date) among kept rows            # earliest confirmed date; null when none; NOT proof there is no report (stored data only)
   quality = worst(r.quality for every response used)
   candidates = []
   for sym in universe:
@@ -403,6 +403,19 @@ earnings_within_15_sessions = next_earn is not null and sessions_between(D, next
 news_count_3d         = int or null (Standard only, 7.2 news)
 data_refs             = the DataFeeder and NewsFeeder URLs read, as paths with query strings (no host, no token), at most 8
 quality               = additive key (see section 6)
+# nine keys added 2026-12-06 (radar-port, Screener branch radar-port, head 301003f). All stored as strings; each is null on short history (windows strict).
+# Runs read at least 252 bars per symbol. The profile hash is unchanged (no new profile field).
+excess_20_pp          = (return of the symbol over the last 20 sessions) - (benchmark return over the same sessions), percentage points   (str, 2 dp)
+excess_60_pp          = same over 60 sessions                                                                                             (str, 2 dp)
+                        # sessions are the ones both series share; null if there is no benchmark, the benchmark lacks the symbol's last bar,
+                        # or fewer than N+1 joined sessions
+close_over_sma200_bp  = (close / SMA(close, 200) - 1) * 10000   (str, 2 dp)   needs 200 bars
+sma50_over_sma200     = SMA(close, 50) / SMA(close, 200)        (str, 4 dp)   plain ratio, above means > 1; needs 200 bars
+range_52w_pos         = (close - low52) / (high52 - low52)      # bar highs and lows over 252 bars; null when high52 == low52; needs 252 bars
+drawdown_60d_pct      = (1 - close / high60) * 100              # bar highs over 60 bars
+drawdown_52w_pct      = (1 - close / high52) * 100              # bar highs over 252 bars
+return_5d_pct         = (close / close[-6] - 1) * 100           # needs 6 bars
+move_3d_atr           = (close - close[-4]) / mean(TR[-15:])    # signed; current mean true range, ATR stays the simple mean, window 15
 ```
 
 *News count (Standard).* NewsFeeder has no per-ticker count route; `/v1/counts` is a vendor mention count with other semantics (`NewsFeeder/src/newsfeeder/api.py:429-461`). The Screener counts stored items: `GET nf /v1/news?ticker={sym}&since=<D-3 calendar days>T00:00:00Z&until=<D>T23:59:59Z&fetched_until=<T0>&limit=200` (the `ticker` parameter of `/v1/news`, which is the route IF-S7 lists; `/v1/tickers/{symbol}/news` is not in IF-S7), paging with `before=<next_cursor>` up to 2 pages; the value is capped at 400 and `400` means "400 or more" **[GAP-21]**. `fetched_until` is the news point-in-time cut-off (`NewsFeeder/docs/feeds_api.md`, parameter table), mirroring `asof`. The NewsFeeder token scope is `read:untrusted`, not `read` (`NewsFeeder/src/newsfeeder/api.py:38`, `NewsFeeder/src/newsfeeder/auth.py:7,24`) **[GAP-22]**. Only news counts reach the snapshot; titles and bodies are never read into a stored value (R10, RULES D5).
@@ -602,3 +615,12 @@ Build order inside the component, following 4.13 and 12 step 1: (a) profile and 
 **Open for the owner (new):** source for `allowed_types` enforcement; `drops.run_id` FK (leave as is or `ON DELETE SET NULL`); pruning of failed runs; `news_unavailable` per candidate or per run.
 
 **Choices made in code, pending owner confirmation:** `doctor` exit codes (section 9); `no_prev_close` reused for a price of zero or less (no new skip reason); `requests reject --reason` is a code (lowercase letters, digits and `_`, starting with a letter); semantics of `coverage` as built.
+
+**Update 2026-12-06 (Screener branch `radar-port`, head `301003f`, radar logic ported into the snapshot and filters):**
+- Nine snapshot keys and filter fields added (section 7.2, filter vocabulary in section 4): `excess_20_pp`, `excess_60_pp`, `close_over_sma200_bp`, `sma50_over_sma200`, `range_52w_pos`, `drawdown_60d_pct`, `drawdown_52w_pct`, `return_5d_pct`, `move_3d_atr`. Windows are strict, null counts false in filters, runs read at least 252 bars, values are stored as strings, the profile hash is unchanged.
+- Confirmed-earnings rule: calendar entries without a confirmed flag are unconfirmed; `next_earnings_date` is the earliest confirmed date; `earnings_truncated` is unchanged.
+- Market cap is dropped; use `avg_dollar_volume`.
+- Earnings styles are expressed as filter sets in a profile. There is no composite score.
+- Not built: the sector job and the scoreboard statistics (owner numbers unset).
+- Tests: 311 passed, 31 skipped (the skips need PostgreSQL).
+- Not verified against the real DataFeeder.
