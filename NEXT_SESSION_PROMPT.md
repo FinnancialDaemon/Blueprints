@@ -13,3 +13,5 @@ Do in order:
 6. Linux (Ubuntu) install with `setup.sh --include ...` and the verify stage; nothing has run on a host yet.
 7. Server Operator S11 remainder (`sysop-exec|approve|deny|pending`, budget metering, other hosts) and the runbook S10.
 Stop and report when a task finishes or is blocked on a decision of mine.
+
+Added 2026-12-06 (radar investigation): read docs/server/radar-to-screener.md. Before step 1 ends, ask the owner the radar questions in its last section (which snapshot keys to add: excess_20/60, SMA200, 52w/drawdown, move_3d_atr, confirmed-earnings rule; ATR definition; market cap source; earnings styles as filter sets or a score block; sector job and scoreboard statistics wanted or not). Then implement the approved items in Screener tests-first, carrying the golden fixtures listed there.

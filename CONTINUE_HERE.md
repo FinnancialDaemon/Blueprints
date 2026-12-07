@@ -48,6 +48,9 @@ Blockers: owner numbers; real LLM host adapter and credential; DataFeeder read t
 **Next steps:** see `NEXT_SESSION_PROMPT.md`.
 **Docs updated 2026-12-06 (branch `docs-2026-12-06`):** `docs/install-profiles.md`, `docs/server/{screener,registrar-hub,desk}.md`, this file. `design.md` untouched (both copies).
 
+## 0c. RADAR INVESTIGATION (2026-12-06, owner request)
+The v1.4 "radar" was three things; only the **earnings run-up filter** is an idea generator and the ancestor of Screener `swing`. Full findings, port plan, golden fixtures, lessons and drop list: `docs/server/radar-to-screener.md`. Highlights: the Screener lacks SMA200, 52-week range, benchmark excess return, `move_3d_atr`, market cap and the confirmed-earnings-date rule; the 0-100 composite score should NOT be ported as code; the ATR definitions differ (Wilder 14 vs mean 15); historic data (6 radar dates, 1 earnings day) is too small to calibrate anything. All v1.4 numbers are the owner's to confirm. Actions are for the next session after the owner decides.
+
 ## 1. STATE
 - Blueprint v2.0 adopted; Annex A **docs** done and merged (RULES.md, `docs/proxy.md` v0.3, `docs/server/*` including new `desk.md` and `registrar-hub.md`, `docs/workstation/*` including new `operator-tools.md`, `multiuser.md`, `install-profiles.md`, ticker plan). `design.md` canonical and mirror hashes identical (`7a9960f2bbb7767865be3934bcb2a965462b5149d62d714694adcbf3c185bfb6`).
 - **Nothing has been built for v2.0.** Code repos still hold v1.4 behaviour.
