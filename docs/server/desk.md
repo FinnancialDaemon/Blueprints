@@ -1,5 +1,8 @@
 # Desk (S12): detailed design
 
+> **v2.1 amendment (2026-12-07, `design.md` v2.1).** Desk hosts (D45): per role `api` or an agent CLI (`claude`, `agy`, `opencode`, `hermes`); usage reporting required; the run job's allow-list adds each host's vendor endpoint; the working-directory hash goes into the run record (design 4.6 S12). Credentials live in `etc/secrets/desk/` owned by `finndaemon-desk` (4.10). **Closed:** O1 (D33 Server, D34 step 2), O2 (unknown valid symbol accepted at POST and ends `not_covered`), O5 accepted. O3 (ETF plan keys) and O4 (numbers) stay the owner's, unset.
+
+
 **Authority:** `/Users/<user>/FinnancialDaemon/design.md` v2.0, section 4.6 S12, decisions D22–D41, interfaces IF-B4, IF-B5, IF-S20 to IF-S24, IF-S29, IF-S30, IF-X4. This document adds detail and changes nothing in the blueprint. If anything here seems to contradict `design.md`, `design.md` wins and the conflict is reported to the owner.
 **Status:** v0.1, 2026-12-04 (design). **Build update 2026-12-06:** code exists on local branch `build-desk` (head `b3a465b`, no remote): 199 tests with PostgreSQL and the Hub end-to-end test (set `DESK_TEST_PG_DSN` and `DESK_TEST_REGISTRAR_ENV`, an env file with the Hub filer and tracker DSNs for database `registrar_hub_test`). Built since: evidence reader `HttpEvidenceSource`, `start|stop|status`, `tokens rotate|audit`, `submissions prune` (refuses while `retention_days` is unset). **Not built:** the real LLM host adapter and the LONG_TERM ETF plan (O3). Nothing ran against real services or on a host. Items marked **(proposed)** are this document's choice where the blueprint is silent and need the owner's confirmation; items marked **(owner)** are numbers or politics only the owner sets. **Tests come first** (section 11).
 

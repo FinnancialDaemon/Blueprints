@@ -1,5 +1,8 @@
 # Server component designs (S5, S6, S10, S11, S12, S13): index, order, gaps
 
+> **v2.1 amendment (2026-12-07, `design.md` v2.1).** Adds **S14 Predictor** (port 8708; spec `docs/server/predictor.md`), the rename to `finndaemon`, and the single-prefix layout. Rule R13: no interface change without the owner's approval.
+
+
 **Status:** v0.2, 2026-12-04 (amended for blueprint v2.0, Annex A; v0.1 was 2026-12-02). Detailed designs of the Server components that are not built yet. They add detail to `design.md` v2.0 (frozen, not edited) and to `docs/proxy.md` v0.3; where they differ, the blueprint wins and the difference is listed under "Gaps". Nothing here is applied to the blueprint.
 
 | File | Component | What it fixes |

@@ -1,5 +1,8 @@
 # Proxy interface (S6): the API calls between Server and Workstation
 
+> **v2.1 amendment (2026-12-07, `design.md` v2.1).** The Proxy fronts **seven** REST APIs: the sixth-service list plus the Predictor at `/predictor` (P2); `GET` only, so P5 is unchanged. Spec revision v0.4 is part of the Predictor build (`design.md` 4.13 item 8).
+
+
 **Authority:** this document specifies the interface of the Proxy (S6) required by `/Users/<user>/FinnancialDaemon/design.md` v2.0, section 4.6 (invariants P1–P11) and section 6 (IF-B1 to IF-B7). It adds detail; it changes nothing in the blueprint. If anything here seems to contradict `design.md`, `design.md` wins and the conflict is reported to the owner.
 **Status:** v0.3, 2026-12-04 (amended for blueprint v2.0, Annex A). Changes from v0.2: six services (adds the Desk and Registrar-Hub), three `POST`s (adds IF-B4 and IF-B7), the coverage rule P10 (list index, `levels` and `sources` refused), the lockout rule P11, new error codes, the Analysts toolkit replaced as a caller by W13/W7/W5/W10. Covers the **interface only** (which calls cross, with what parameters, who makes them). The product, certificates, network exposure and configuration files are listed in section 9.
 

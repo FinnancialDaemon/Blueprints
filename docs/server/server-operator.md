@@ -1,5 +1,8 @@
 # Server Operator (S11), component design
 
+> **v2.1 amendment (2026-12-07, `design.md` v2.1).** Paths and users follow `design.md` 4.10: the prefix `/opt/FinnDaemon-<version>`, the user `finndaemon-sysop`, the action log in `var/log/operator/`, the CLI `finndaemon`. In mode C there is one user and the limits are enforced by the agent host only.
+
+
 **Authority:** `design.md` v2.0 section 4.6 S11 (with its v2.0 amendment), 4.5 (IF-S13 to IF-S19), 4.3 ("S11 is part of every profile but inactive until the owner supplies an LLM credential and a budget"), 4.10, 4.12, section 8, decision D4, section 13 ("Scheduled Server Operator runs": reserved). RULES A4, D4, E4, F1, F6, F7. This document adds detail and changes nothing there.
 **Status:** design v0.1, 2026-12-02. Nothing is built.
 **Marks:** **[GAP-n]** items are in `README.md`. **PROPOSAL** marks a design choice that goes beyond what the blueprint fixes; the blueprint-conforming minimum is always stated next to it.

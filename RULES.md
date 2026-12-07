@@ -1,9 +1,9 @@
 # Rules of the Finn system
 
-Index of the rules that govern everything we build. Last updated 2026-12-03, aligned with `design.md` v2.0.
+Index of the rules that govern everything we build. Last updated 2026-12-07, aligned with `design.md` v2.1.
 
 **Order of authority**
-1. `design.md` (the Blueprint, v2.0). It wins over everything below.
+1. `design.md` (the Blueprint, v2.1; v2.0 is archived in `archive/design_v2.0.md`). It wins over everything below.
 2. This file: the rules that hold in every repo, distilled from the Blueprint and from each repo's `CLAUDE.md`.
 3. Each repo's own `CLAUDE.md`: the detailed rules of that component. Those files stay canonical in their repos. The copies in `rules/components/` are **snapshots for reading** and drift; refresh them with `rules/refresh.sh`.
 
@@ -12,8 +12,11 @@ If two rules conflict, stop and report to the owner. Do not pick one. **The repo
 ## A. Blueprint rules (design.md section 0 and 4.4)
 - A1. The Blueprint is not edited, renamed, moved, copied-and-diverged or regenerated in a development session. It changes only in a session the owner opens as a *blueprint revision*, with a new entry in section 16.
 - A2. Canonical location: `/Users/<user>/FinnancialDaemon/design.md`, read-only (444). The copy in this repo is a mirror; on a revision the canonical file is updated first and re-copied in the same commit, and both hashes are compared. The previous version is archived read-only in `archive/`.
-- A3. Interface IDs (`IF-S*`, `IF-X*`, `IF-W*`, `IF-B*`) and component IDs (`S1`...`S13`, `W1`...`W13`) are unique and never reused. Retired IDs (`W2`, `W3`, `W4`, `IF-W4`, `IF-W5`) stay reserved.
+- A3. Interface IDs (`IF-S*`, `IF-X*`, `IF-W*`, `IF-B*`) and component IDs (`S1`...`S14`, `W1`...`W13`) are unique and never reused. Retired IDs (`W2`, `W3`, `W4`, `W8`, `IF-W4`, `IF-W5`, `IF-W15`, `IF-W16`) stay reserved.
 - A4. Server rules R1 to R12 (design 4.4): one owner per datum, one REST door per component (the Desk files into Registrar-Hub only through the filing outbox), notifications only through EventHub, loopback binding, LLM output is data and only code publishes, no network administration, no component on another's critical path except Screener on DataFeeder and the Desk on Screener, DataFeeder and Registrar-Hub. Proxy invariants P1 to P11. Workstation rules WR1 to WR12. Read them in `design.md`; they are not repeated here so they cannot diverge.
+
+- A5. **R13 (v2.1, D47): no interface changes without the owner's approval.** A route, CLI command or flag, file or bundle format, event payload, database schema read by another component, or MCP tool is an interface. Stop, show the exact before and after, and get the approval recorded in `DECISIONS.md` first. Behaviour behind an unchanged interface (for example a new rule version) is not an interface change.
+- A6b. Names (D43): directories `FinnDaemon`; CLI, units, OS users and variables `finndaemon` / `FINNDAEMON_*`. Install modes A, B, C and the single prefix are in `design.md` 4.10 and 4.14.
 
 ## B. Scope (all repos)
 - B1. The system **analyses and predicts**. The owner places every real order by hand. It is only *registered* afterwards (Registrar). No broker, account, order-id, routing or engine path anywhere.

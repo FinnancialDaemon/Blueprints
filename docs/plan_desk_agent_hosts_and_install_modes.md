@@ -1,3 +1,5 @@
+# SUPERSEDED 2026-12-07 by `design.md` v2.1 (Part A: D45; Part B: `docs/amendment_install_modes_draft.md`, D42). Kept for history.
+
 # Plan v0.1: Desk agent hosts and InfraSetup install modes
 
 Written 2026-12-07 from the owner's decisions (`DECISIONS.md`, sections "2026-12-07"). **Not applied to `design.md`** (frozen). To be reviewed in a blueprint-revision session. Nothing here is built.

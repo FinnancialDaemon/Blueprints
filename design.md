@@ -1,8 +1,10 @@
 # Finn (FinnancialDaemon) — Design (the Blueprint)
 
-**Status:** binding design, v2.0, 2026-12-03. Adopted by the owner in a session opened as a *blueprint revision*; it replaces v1.4, which is archived read-only at `Blueprints/archive/design_v1.4.md` (sha256 `a425d731f9bc047723b5cdf56dc3b243b132ffd93872dad800d5b7c7b3bba2d7`). Open decisions: D33, D34 (section 15).
+**Status:** binding design, v2.1, 2026-12-07 (v2.0 of 2026-12-03 is archived read-only at `Blueprints/archive/design_v2.0.md`, sha256 `7a9960f2bbb7767865be3934bcb2a965462b5149d62d714694adcbf3c185bfb6`). Adopted by the owner in a session opened as a *blueprint revision*; it replaces v1.4, which is archived read-only at `Blueprints/archive/design_v1.4.md` (sha256 `a425d731f9bc047723b5cdf56dc3b243b132ffd93872dad800d5b7c7b3bba2d7`). No decision is open in this revision (section 15); the owner's numbers stay unset by design.
 
 **What v2.0 changes, in one paragraph.** Thesis authoring moves from the Workstation to the Server. A new **Desk (S12)** runs the Analyst and Counsel LLM roles under the owner's credential and a hard budget, a deterministic **Validator** bounds every model output, and a **second Registrar instance (S13)** keeps the shared, append-only thesis record and shadow-tracks every thesis against a benchmark. Approved theses are portfolio-blind and public to every user. The Workstation keeps everything personal: the Operator, the portfolio ledger, a deterministic fit check and position sizer, decisions, manual order reports, and local alerts. A user's own ideas reach the Server only by an explicit, consented submission. The decisions of `DECISIONS.md` (D2, D12, A6, B6, D13–D21) are folded in. Section numbers are kept from v1.4 so the two can be compared side by side.
+
+**What v2.1 changes, in one paragraph.** (Revision opened by the owner on 2026-12-07; every change below is an owner decision recorded in `DECISIONS.md`.) **Install modes A, B and C** with a single prefix, `/opt/FinnDaemon-<version>` on the Server and `$HOME/FinnDaemon` on the Workstation, everything inside the prefix, three OS users in mode A, PostgreSQL left at its system default (4.10, 4.14, D42); the names become `finndaemon` (D43). The **Predictor moves to the Server** as a new component, S14, with its own REST API and a new `<user>.predictor` token (D33 closed, D44; W8, IF-W15 and IF-W16 retired). The **Desk may run its two roles through an API or an agent CLI** (D45). **Registrar-Hub** tracking rules ship as a new labeller rule version with the interfaces unchanged (D46). New rule **R13: no interface changes without the owner's approval**. D34 is confirmed and no decision is left open. Section numbers and IDs are kept; retired IDs stay listed.
 
 ## 0. Rules of this document (read first)
 
@@ -44,7 +46,7 @@ A prediction and analysis system for short-term stock trading (maximum 3-week ho
 ```
  OUTSIDE ── Workstations (other machines), owner's shell (SSH), LLM providers, data providers
    │
-   │ IF-B1 (REST) · IF-B2 (SSE) · IF-B3 (cursor) · IF-B4/B5 (submit) · IF-B6 (theses) · IF-B7 (ticker request)
+   │ IF-B1 (REST) · IF-B2 (SSE) · IF-B3 (cursor) · IF-B4/B5 (submit) · IF-B6 (theses) · IF-B7 (ticker request) · IF-B8 (scores)
    │                                           IF-X3 (SSH, never via the Proxy)
    ▼                                                  ▼
  SERVER (this Mac, a Linux server, or WSL2; shared data and shared analysis, nothing personal)
@@ -54,18 +56,20 @@ A prediction and analysis system for short-term stock trading (maximum 3-week ho
  │        ▼                                                                    │
  │ S2 DataFeeder :8703   S3 NewsFeeder :8701   S4 EventHub :8704               │
  │ S5 Screener   :8705   S12 Desk (intake) :8706   S13 Registrar-Hub :8707     │
+ │ S14 Predictor :8708                                                         │
  │        │                                                                    │
- │ S1 PostgreSQL (datafeeder, newsfeeder, screener, desk, registrar_hub)       │
+ │ S1 PostgreSQL (datafeeder, newsfeeder, screener, desk, registrar_hub,       │
+ │    predictor)                                                               │
  │ events.db                                                                   │
  │                                                                             │
  │ S12 Desk jobs: Analyst ─► Validator ─► Counsel ─► file ─► S13   (LLM runs   │
  │       use the owner's credential, budget-gated; separate OS user)           │
- │ S7 Scheduler · S8 Supervisor (findaemon) · S9 Backup                        │
+ │ S7 Scheduler · S8 Supervisor (finndaemon) · S9 Backup                        │
  │ S10 Runbook  ◄── read by ── S11 Server Operator (LLM agent, owner's         │
  │                              credential; operates S1–S9, S12, S13 via S8)   │
  └─────────────────────────────────────────────────────────────────────────────┘
  WORKSTATION (one per user): Operator Kit · Operator Tools · Waker · Local EventHub ·
- Registrar (personal) with portfolio ledger, fit check and sizer · Predictor · Local Alerts ·
+ Registrar (personal) with portfolio ledger, fit check and sizer · Local Alerts ·
  Scheduler · secrets
 ```
 
@@ -88,9 +92,11 @@ The Server runs on any of these, with the same components and ports:
 
 | Target | PostgreSQL | Service manager | Scheduler | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| **macOS (this machine)** | Homebrew `postgresql@N` started on demand (`findaemon pg start`) | `findaemon` runs each component's own CLI, no sudo | cron (does not run while the Mac sleeps and does not catch up) or launchd | TimescaleDB not installed. Jobs are idempotent, so a missed run is re-run. |
-| **Ubuntu 22.04 / 24.04 server** | PGDG apt PostgreSQL 16 (+ TimescaleDB optional) | systemd system units `findaemon-*` under a dedicated non-login user, grouped by `findaemon.target` | systemd timers | The production target. Nightly backup timer included. |
+| **macOS (this machine)** | Homebrew `postgresql@N` started on demand (`finndaemon pg start`) | `finndaemon` runs each component's own CLI, no sudo | cron (does not run while the Mac sleeps and does not catch up) or launchd | TimescaleDB not installed. Jobs are idempotent, so a missed run is re-run. |
+| **Ubuntu 22.04 / 24.04 server** | PGDG apt PostgreSQL 16 (+ TimescaleDB optional) | systemd system units `finndaemon-*` kept in the prefix and enabled with `systemctl link`, run by the three users of 4.10, grouped by `finndaemon.target` (mode A) | systemd timers | The production target. Nightly backup timer included. |
 | **WSL2 Ubuntu 24.04** | as Ubuntu | systemd (must be enabled in WSL) | systemd timers | Checked with `deploy/wslcheck.sh`. |
+| **macOS, mode A** | Homebrew `postgresql@N` as the system cluster | launchd daemons (plists kept in the prefix, linked into `/Library/LaunchDaemons`) under the three users of 4.10 | launchd calendar intervals | Offered by the owner's decision (D42); built and tested offline first. |
+| **Any OS, mode B or C** | the system PostgreSQL | user privileges: `systemctl --user` units on Linux and WSL2, the `finndaemon` supervisor on macOS | user timers, cron or launchd user agents | See 4.14. |
 
 Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, git. No Docker, no Podman on the Server (D1).
 
@@ -98,19 +104,20 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 
 | ID | Component | Kind | Status | Port | Own store | Role |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **S1** | PostgreSQL | infrastructure | exists | 5432, loopback / socket | the databases below | Storage for S2, S3, S5, S12, S13. |
+| **S1** | PostgreSQL | infrastructure | exists | 5432, loopback / socket | the databases below | Storage for S2, S3, S5, S12, S13, S14. |
 | **S2** | **DataFeeder** | daemon | exists | 8703 | db `datafeeder` | Prices, quotes, earnings dates, ETF data, futures, named lists. |
 | **S3** | **NewsFeeder** | daemon | exists | 8701 | db `newsfeeder` | News items per source and ticker. |
 | **S4** | **EventHub** | daemon | exists | 8704 | SQLite `events.db`, `eventhub-auth.db` | Append-only event log, SSE push, per-consumer cursor. |
 | **S5** | **Screener** | daemon + jobs | **new** | 8705 | db `screener` | Shared ideas, their horizon grades, the end-of-day marker, drop detection, ticker requests. |
 | **S6** | **Proxy** | infrastructure | **new** | one TLS port | none | The only network door; Remote mode only (`finnproxy`, D13). |
 | **S7** | **Scheduler** | infrastructure | exists | — | none | cron or systemd timers that run the jobs of 4.8. |
-| **S8** | **Supervisor `findaemon`** | CLI + units | exists (Screener, Desk, Registrar-Hub, Proxy to be added) | — | none | Start, stop, status and check of every daemon. |
+| **S8** | **Supervisor `finndaemon`** | CLI + units | exists (Screener, Desk, Registrar-Hub, Predictor, Proxy to be added) | — | none | Start, stop, status and check of every daemon. |
 | **S9** | **Backup** | jobs | exists | — | backup directory | Nightly dump of every Server database and SQLite file. |
 | **S10** | **Runbook** | one markdown document | **new** | — | none | Diagnostics and setup instructions for a human or an agent. |
 | **S11** | **Server Operator** | LLM agent session | **new** | none (no listener) | action log | An LLM agent that diagnoses, sets up and operates the Server. |
 | **S12** | **Desk** | daemon (intake) + jobs (analysis) | **new** (reuses Analysts code) | 8706 | db `desk` | Runs the Analyst and Counsel roles, the Validator and the Analysts Toolkit; takes user submissions; enforces the budget gate. |
 | **S13** | **Registrar-Hub** | daemon (read API) + jobs | **new instance of the existing Registrar**, read API new | 8707 | db `registrar_hub` | The shared, append-only record of theses, verdicts and evidence; shadow tracking and outcomes; public thesis API. No money. |
+| **S14** | **Predictor** | daemon (read API) + jobs | **new** (moved from the Workstation, D33 closed; its baselines exist in the Registrar repo) | 8708 | db `predictor` | Trains and evaluates on the public record (S13 outcomes and S5 grades, read only through their REST APIs), serves versioned advisory scores. No user data, no money. |
 
 ### 4.3 Profiles: what is required
 
@@ -119,6 +126,7 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 | **Minimal** | S1, S2, S4, S5, S7, S8, S9, S10 | Shared ideas, horizon grades, events, drop alerts. No theses. |
 | **Standard** (recommended) | Minimal + **S3** | Adds news catalysts and news evidence. |
 | **Analysis** | Standard + **S12, S13** and an LLM credential with a budget | Adds shared theses (objectives #1, #2, #3 in full). |
+| **Prediction** | Analysis + **S14** | Adds the advisory score (objective #4). Inert until the owner's minimum sample size of closed records exists. |
 | **Remote** | any of the above + **S6** and a private network | Serves other machines and other users (after D2). |
 
 **Example profiles (D39).** To avoid a long setup before the first loop can run, each component that needs a profile ships clearly labelled **examples** in its repository: the Screener's screening and drop profile, and the Desk's Validator thresholds and prompts. Every example is named `example-…` and its first line reads "EXAMPLE, NOT A RECOMMENDATION". An example is **inert**: no component loads one by itself, and with no adopted profile nothing runs. The owner reads it and adopts it with `profile use`, which is recorded in the append-only activation log with the adopted hash. Examples never contain money or limits (budgets, quotas, caps, drop levels' alert channels): those are always the owner's own numbers.
@@ -129,8 +137,8 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 
 | # | Rule |
 | :--- | :--- |
-| **R1** | **One owner per datum.** Only the owning component writes it. DataFeeder owns prices and earnings dates, NewsFeeder owns news, EventHub owns events, Screener owns shared ideas, their grades and ticker requests, **Desk owns submissions, runs and the budget meter, Registrar-Hub owns theses, verdicts, evidence and outcomes.** |
-| **R2** | **One door for data.** A data component (S2, S3, S4, S5, S13) is read by another only through its REST API with a `read` token. Never database-to-database, never by reading its files. Each component's database role has no grants on another's database. **Exceptions, complete:** the operational components S7, S8, S9 and S11 act on processes and files with their own limited privileges (4.6); **and the Desk files into Registrar-Hub only through the filing outbox (IF-S24): bundle files with an envelope and receipts, never database access.** |
+| **R1** | **One owner per datum.** Only the owning component writes it. DataFeeder owns prices and earnings dates, NewsFeeder owns news, EventHub owns events, Screener owns shared ideas, their grades and ticker requests, **Desk owns submissions, runs and the budget meter, Registrar-Hub owns theses, verdicts, evidence and outcomes, Predictor owns models and scores.** |
+| **R2** | **One door for data.** A data component (S2, S3, S4, S5, S13, S14) is read by another only through its REST API with a `read` token. Never database-to-database, never by reading its files. Each component's database role has no grants on another's database. **Exceptions, complete:** the operational components S7, S8, S9 and S11 act on processes and files with their own limited privileges (4.6); **and the Desk files into Registrar-Hub only through the filing outbox (IF-S24): bundle files with an envelope and receipts, never database access.** |
 | **R3** | **Notifications only through EventHub.** Publishers send facts with a `publish` token bound to one source name. Consumers read the stream with a cursor. Delivery is at-least-once; consumers deduplicate by event id. A fact is announced from a **transactional outbox** committed with the row it announces. |
 | **R4** | **Allowed calls, complete list** (every call between components is an interface of 4.5, 5.4 or 6). Nothing outside that list may call anything. EventHub calls no one. DataFeeder and NewsFeeder call no one except EventHub and their own external data sources. **The Analyst and Counsel sessions call only the read-only Toolkit tools, which are GET routes of S2, S3, S5 and S13.** |
 | **R5** | **Loopback only.** Every daemon binds `127.0.0.1`; the existing daemons refuse any other bind without TLS and have no TLS option. Only the Proxy listens on a network address. S11 has no listener. |
@@ -141,6 +149,7 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 | **R10** | **No free text in events.** Events carry ids, times, numbers, flags and URLs, never article text, thesis text or series. |
 | **R11** | **LLM output is data, never authority.** Text a model writes and text from outside (news, provider details, the Analyst's and Counsel's own prose) is stored verbatim, length-capped and marked `untrusted`; it cannot widen any power, is never executed, and reaches a stored record only through the Validator (4.6 S12). Only code publishes. |
 | **R12** | **No network administration.** No route on any Server component creates tokens, changes settings or profiles, starts or stops a process, restores data or reads logs. Administration is possible only from a shell on the Server (IF-X3, S11). |
+| **R13** | **No interface changes without the owner's approval.** A route, CLI command or flag, file or bundle format, event payload, database schema read by another component, or MCP tool is an interface. An agent or developer never adds, removes or alters one on its own: it stops, shows the exact before and after, and the owner approves it in `DECISIONS.md` first. Behaviour behind an unchanged interface (for example a new rule version) is not an interface change. Inside `/v1` only additive changes are allowed (R9), and only after that approval. |
 
 ### 4.5 Server interfaces
 
@@ -165,9 +174,9 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 
 | ID | From → To | Protocol | Auth | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| **IF-S13** | S11 → S8 | `findaemon status|check|start|stop|restart` through a sudo whitelist (Linux/WSL) or the owner's shell (macOS) | OS privilege of the operator user | operate the Server |
+| **IF-S13** | S11 → S8 | `finndaemon status|check|start|stop|restart` through a sudo whitelist (Linux/WSL) or the owner's shell (macOS) | OS privilege of the operator user | operate the Server |
 | **IF-S14** | S11 → component health | `GET /v1/health` on each daemon (public) and the components' `status` CLI commands | none / OS | diagnose |
-| **IF-S15** | S11 → logs | read-only access to component log directories and the journal of `findaemon-*` units | OS read permission | diagnose |
+| **IF-S15** | S11 → logs | read-only access to component log directories and the journal of `finndaemon-*` units | OS read permission | diagnose |
 | **IF-S16** | S11 ← S10 | reads the runbook and the agent playbook | file read | instructions |
 | **IF-S17** | S11 ↔ owner | an interactive terminal session on the Server (local or SSH). On demand only in this version | OS login | requests, reports, approvals |
 | **IF-S18** | S11 → LLM provider | outbound HTTPS to the provider and model the owner configured | the owner's LLM credential (4.6, S11) | the model's reasoning |
@@ -181,13 +190,22 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 | **IF-S21** | Desk (Analyst and Counsel tools) → DataFeeder, NewsFeeder, Screener, Registrar-Hub | read-only Toolkit MCP over their GET routes | `read` / `read:untrusted` tokens held by the tool process, **never visible to the model** | evidence for the roles | exists as the Toolkit's MCP; token handling to confirm |
 | **IF-S22** | Desk job → agent host → LLM provider | launcher command with the prompt on stdin; outbound HTTPS | the owner's LLM credentials, one per vendor (4.6 S12) | Analyst and Counsel reasoning | new on the Server |
 | **IF-S23** | Desk job → Screener | `GET /v1/ideas`, `/v1/ideas/{id}` | `read` token | pick candidate ideas | new caller |
-| **IF-S24** | Desk run job → Registrar-Hub | **filing outbox**: the run job writes bundle files with an envelope (`instance_id`, count, `bundle_sha256`) into `desk/outbox/` (owned by `findaemon-desk`, readable by the service user's group, write-once); the job `registrar-hub ingest` reads them, **re-validates every bundle against the closed schema and the late-filing guard** (it does not trust the Desk), and writes a receipt into `desk/receipts/` (owned by the service user, readable by `findaemon-desk`). A bundle is ingested at most once (dedupe on `bundle_sha256`); an unreceipted bundle is re-offered. Registrar-Hub never opens the Desk's database | file handoff, two OS users | file every idea, draft, verdict and thesis | exists in the Registrar; new path |
+| **IF-S24** | Desk run job → Registrar-Hub | **filing outbox**: the run job writes bundle files with an envelope (`instance_id`, count, `bundle_sha256`) into `desk/outbox/` (owned by `finndaemon-desk`, readable by the service user's group, write-once); the job `registrar-hub ingest` reads them, **re-validates every bundle against the closed schema and the late-filing guard** (it does not trust the Desk), and writes a receipt into `desk/receipts/` (owned by the service user, readable by `finndaemon-desk`). A bundle is ingested at most once (dedupe on `bundle_sha256`); an unreceipted bundle is re-offered. Registrar-Hub never opens the Desk's database | file handoff, two OS users | file every idea, draft, verdict and thesis | exists in the Registrar; new path |
 | **IF-S25** | Registrar-Hub → S1 | PostgreSQL | the Registrar's separate roles (`filer`, `reader`, `release`, …) on db `registrar_hub` | the record | exists as software |
 | **IF-S26** | Registrar-Hub → DataFeeder | `GET /v1/bars`, `/v1/adjustments`, `/v1/quotes` | `read` token | shadow tracking and labelling | new caller |
 | **IF-S27** | Registrar-Hub → EventHub | `POST /v1/events` through its transactional outbox | publish token, source `registrar` | `thesis_published`, `thesis_updated` | new |
 | **IF-S28** | Registrar-Hub → Screener | `GET /v1/grades`, `/v1/runs` | `read` token | benchmark list and calendar anchor (`eod_closed`) | new caller |
 | **IF-S29** | Desk intake daemon ↔ Desk run job | the Desk's own database `desk`, no socket between them; the intake role may only insert a submission and read the status of a row; the run job's role may change state, record runs and the meter | roles `desk_intake` and `desk_run` | hand over submissions and their results, with different privileges | new |
 | **IF-S30** | Desk run job (Validator and evidence snapshot, code only) → DataFeeder, NewsFeeder | `GET /v1/bars`, `/v1/quotes`, `/v1/earnings`, `/v1/adjustments`, `/v1/news` | `read` / `read:untrusted` tokens held by the run job only | the Validator's plausibility checks and the frozen evidence snapshot; the model never calls these directly | new caller |
+
+**Interfaces of the Predictor (S14)**
+
+| ID | From → To | Protocol | Auth | Purpose | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **IF-S31** | Predictor → Registrar-Hub | `GET /v1/theses`, `/theses/{id}/outcome`, `/stats` | `read` token | labelled outcomes for training and evaluation (replaces the retired IF-W15) | new caller |
+| **IF-S32** | Predictor → Screener | `GET /v1/ideas`, `/v1/grades`, `/v1/runs` | `read` token | idea snapshots and horizon grades as features and labels | new caller |
+| **IF-S33** | Predictor → PostgreSQL | SQL on loopback or socket | role `predictor`, database `predictor` | models, evaluations, scores | new |
+| **IF-S34** | S7 Scheduler → Predictor jobs | process execution of `predictor train` and `predictor score` | OS user of the service | train and score on time | new |
 
 **Interfaces to the outside, from the Server**
 
@@ -196,13 +214,13 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 | **IF-X1** | DataFeeder → market-data providers | HTTPS to hosts on the owner's allow-list | collect prices, earnings |
 | **IF-X2** | NewsFeeder → news sources | HTTPS to hosts on the owner's allow-list | collect news |
 | **IF-X3** | Owner → Server shell | SSH or local terminal. **Never through the Proxy.** | operate and set up |
-| **IF-X4** | Desk job → LLM providers | HTTPS to the two providers the owner configured (different vendors) | Analyst and Counsel reasoning. **No web search and no other egress** |
+| **IF-X4** | Desk job → LLM providers | HTTPS to the vendor endpoint of each host the owner configured (different vendors for the Analyst and the Counsel) | Analyst and Counsel reasoning. **No web search and no other egress** |
 
 
 ### 4.6 Component specifications
 
 #### S1 PostgreSQL
-- One cluster, five databases: `datafeeder`, `newsfeeder`, `screener`, `desk`, `registrar_hub`. One role per component owning its database (Registrar-Hub keeps the Registrar's own separate roles inside its database), plus one read-only `backup` role; no cross-database grants (R2).
+- One cluster, six databases: `datafeeder`, `newsfeeder`, `screener`, `desk`, `registrar_hub`, `predictor`. One role per component owning its database (Registrar-Hub keeps the Registrar's own separate roles inside its database), plus one read-only `backup` role; no cross-database grants (R2).
 - Loopback or Unix socket only. TimescaleDB is used by DataFeeder where the server has it (Ubuntu), not required.
 - Provisioned by InfraSetup (`deploy/ubuntu.sh` on Linux, the Homebrew path on macOS).
 
@@ -228,7 +246,7 @@ Common requirements: Python 3.12 (one virtualenv per component), PostgreSQL 16, 
 - **Retention:** manual (`eventhub prune --older-than 90d`, refuses to delete above the slowest consumer's cursor). The owner schedules it.
 
 #### S5 Screener (new)
-Conventions mirror DataFeeder and EventHub: CLI `screener [--home DIR] [--instance NAME] [--port N] serve|start|stop|status` for the daemon and `screener run|grade|drop|requests|profile|tokens|settings` for jobs and politics; home under `FINDAEMON_HOME`; default port **8705**; pidfile, log file, loopback bind, `GET /v1/health`; tokens at the local CLI (`screener tokens create|list|revoke|rotate|audit`, prefix `sc_`). Detailed design: `docs/server/screener.md`.
+Conventions mirror DataFeeder and EventHub: CLI `screener [--home DIR] [--instance NAME] [--port N] serve|start|stop|status` for the daemon and `screener run|grade|drop|requests|profile|tokens|settings` for jobs and politics; home under `FINNDAEMON_HOME`; default port **8705**; pidfile, log file, loopback bind, `GET /v1/health`; tokens at the local CLI (`screener tokens create|list|revoke|rotate|audit`, prefix `sc_`). Detailed design: `docs/server/screener.md`.
 
 - **Does:**
   1. Decides when the day is complete and publishes `eod_closed`.
@@ -289,7 +307,7 @@ Errors have the feeders' shape (`{code, reason, rule, as_of, provider, quality}`
 The proxy gives the loopback daemons one network door. It is the owner's own small program, `finnproxy`, on the pinned library `h11` (D13); its full specification is `docs/proxy.md`, bound by this section. The proxy spec may add detail but may not contradict these invariants.
 
 - **P1.** It is the only network listener of the Server (R5). It exists only in Remote mode.
-- **P2.** It fronts exactly six REST APIs: DataFeeder, NewsFeeder, Screener, EventHub, **Desk and Registrar-Hub**, one path prefix per service (`/datafeeder`, `/newsfeeder`, `/screener`, `/eventhub`, **`/desk`, `/registrar`**), prefix stripped before proxying. A new Server API gets a path only through a blueprint revision.
+- **P2.** It fronts exactly seven REST APIs: DataFeeder, NewsFeeder, Screener, EventHub, Desk, Registrar-Hub **and Predictor**, one path prefix per service (`/datafeeder`, `/newsfeeder`, `/screener`, `/eventhub`, `/desk`, `/registrar`, **`/predictor`**), prefix stripped before proxying. A new Server API gets a path only through a blueprint revision.
 - **P3.** TLS is mandatory. Plain HTTP is never served.
 - **P4.** Reachable only from a private network in this version; not exposed to the open internet.
 - **P5.** Method and path allow-list: read routes (`GET`, `HEAD`) plus exactly **three** `POST`s: EventHub's `/v1/cursor`, the Screener's `/v1/ticker-requests` (body at most 256 bytes) and the Desk's `/v1/submissions` (body at most 256 bytes). No route that publishes, creates a token, changes a setting or administers anything is reachable through it.
@@ -301,16 +319,16 @@ The proxy gives the loopback daemons one network door. It is the owner's own sma
 - **P11.** It stops forwarding a source address after 5 upstream 401s in a minute, so one caller cannot lock out the others (EventHub's failed-token lockout is per address).
 
 #### S7 Scheduler
-See 4.8. cron on macOS; systemd timers (`findaemon-*.timer`) on Linux and WSL.
+See 4.8. cron on macOS; systemd timers (`finndaemon-*.timer`) on Linux and WSL.
 
-#### S8 Supervisor `findaemon`
-- `findaemon status | check | start | stop | restart [SERVICE...]`, `findaemon pg start|stop|status`, `findaemon profile apply DIR`.
-- Start order: PostgreSQL, EventHub, DataFeeder, NewsFeeder, Screener, Registrar-Hub, Desk, then (Remote mode) the Proxy. Stop is the reverse and verifies each process is gone.
-- Where the `findaemon-*` units are installed it uses `sudo systemctl`; elsewhere each component's own CLI. It manages **Server components only**: the Workstation's Waker and the Analysts scan timer are removed from the Server target.
+#### S8 Supervisor `finndaemon`
+- `finndaemon status | check | start | stop | restart [SERVICE...]`, `finndaemon pg start|stop|status`, `finndaemon profile apply DIR`.
+- Start order: PostgreSQL, EventHub, DataFeeder, NewsFeeder, Screener, Registrar-Hub, Predictor, Desk, then (Remote mode) the Proxy. Stop is the reverse and verifies each process is gone.
+- Where the `finndaemon-*` units are installed it uses `sudo systemctl`; elsewhere each component's own CLI. It manages **Server components only**: the Workstation's Waker and the Analysts scan timer are removed from the Server target.
 - `status` reports each daemon's instance, port and health; `check` returns PASS / WARN / FAIL / SKIP and exit 1 only on FAIL.
 
 #### S9 Backup
-- Nightly: `pg_dump` of `datafeeder`, `newsfeeder`, `screener`, `desk`, `registrar_hub`; a consistent copy of `events.db` and the auth databases; local retention; optional off-box copy. `restore.sh` restores a chosen night; `verify.sh` checks it. Existing unit: `findaemon-backup.timer`.
+- Nightly: `pg_dump` of `datafeeder`, `newsfeeder`, `screener`, `desk`, `registrar_hub`, `predictor`; a consistent copy of `events.db` and the auth databases; local retention; optional off-box copy. `restore.sh` restores a chosen night; `verify.sh` checks it. Existing unit: `finndaemon-backup.timer`.
 - **It never dumps a Workstation's Registrar.** The Hub's `registrar_hub` is a different instance and holds no personal data. Credentials (including the Desk's LLM credential) are never in a backup.
 
 #### S10 Runbook
@@ -328,15 +346,15 @@ An LLM agent that does the Server's diagnostic, setup and operating work. It is 
 
 | Mode | Started by | May do | May not do |
 | :--- | :--- | :--- | :--- |
-| **Operate** (default) | the owner, on demand | `findaemon status/check/start/stop/restart`; read logs and the journal; call public `/v1/health`; run components' read-only `status` commands; read the runbook; write a diagnostic report | read any file in `secrets/`, token stores or database connection strings; create, revoke or rotate a token; change any component setting, profile or event kind; write to any database; change code or units; run a restore; open a network listener |
+| **Operate** (default) | the owner, on demand | `finndaemon status/check/start/stop/restart`; read logs and the journal; call public `/v1/health`; run components' read-only `status` commands; read the runbook; write a diagnostic report | read any file in `secrets/`, token stores or database connection strings; create, revoke or rotate a token; change any component setting, profile or event kind; write to any database; change code or units; run a restore; open a network listener |
 | **Setup** (owner present) | the owner | install, configure, upgrade, restore, and any privileged command | run a privileged command the owner has not approved; every such command is shown and approved one by one |
 
-- **Separation.** On Linux and WSL the Operator runs as its own OS user, distinct from the service user, with a sudo whitelist for `findaemon` and read access to logs only. On this Mac the Operator may share the owner's account; there the limits above are enforced only by the agent host's allow-list, and the owner accepts that. The reasoning is in `InfraSetup/docs/role_separation.md`.
+- **Separation.** On Linux and WSL the Operator runs as its own OS user, distinct from the service user, with a sudo whitelist for `finndaemon` and read access to logs only. On this Mac the Operator may share the owner's account; there the limits above are enforced only by the agent host's allow-list, and the owner accepts that. The reasoning is in `InfraSetup/docs/role_separation.md`.
 - **Audit.** Every command run and every approval asked is appended to the operator action log (IF-S19) with the session id, the prompt version and the model name.
 - **Reach.** Server only. It has no access to any Workstation, holds no user data (there is none on the Server), and is not reachable from the network (P9).
 - **Failure.** If the provider is unreachable or the credential is rejected, the session ends with a message; the Server is unaffected (R7).
 
-**Amendment (v2.0).** In both modes S11 never creates, rotates or revokes a token, changes the Desk's budget, quotas or profile, or reads the Desk's credential: it prints the command and the owner runs it (R6, R12). The name "Operator" without qualification always means the Workstation's W1; this component is always the Server Operator (S11), with its own OS user (proposed `findaemon-sysop`) on Linux.
+**Amendment (v2.0).** In both modes S11 never creates, rotates or revokes a token, changes the Desk's budget, quotas or profile, or reads the Desk's credential: it prints the command and the owner runs it (R6, R12). The name "Operator" without qualification always means the Workstation's W1; this component is always the Server Operator (S11), with its own OS user (`finndaemon-sysop`, 4.10) on Linux.
 
 #### S12 Desk (new)
 The Desk is where a shared thesis is made. It has **two parts that run as different processes with different privileges**, so the model credential never sits in a process that listens on a port.
@@ -344,7 +362,7 @@ The Desk is where a shared thesis is made. It has **two parts that run as differ
 | Part | Process | Holds | May |
 | :--- | :--- | :--- | :--- |
 | **Intake daemon** `desk serve` (port 8706) | service user, loopback | db role `desk`; tokens (`ds_`, scopes `submit`) | accept a submission, answer its status to the submitter; **no LLM credential, no model call** |
-| **Run job** `desk run` (started by S7, never by a request) | its own OS user `findaemon-desk` on Linux (the owner's account on this Mac, with the limits enforced by the agent host's allow-list) | the owner's LLM credentials (mode 600 in that user's home), read tokens for S2, S3, S5, S13, the filing outbox | run Analyst and Counsel sessions, validate, file, meter |
+| **Run job** `desk run` (started by S7, never by a request) | its own OS user `finndaemon-desk` in mode A (the installing user in mode C, with the limits enforced by the agent host's allow-list) | the owner's LLM credentials (mode 600 under `etc/secrets/desk/`, 4.10), read tokens for S2, S3, S5, S13, the filing outbox | run Analyst and Counsel sessions, validate, file, meter |
 
 **Pipeline (one run, per candidate)**
 
@@ -375,6 +393,8 @@ The Desk is where a shared thesis is made. It has **two parts that run as differ
 
 **User submissions (IF-B4, IF-B5).** `POST /v1/submissions` body `{"symbol": "XYZ"}` (scope `submit`; at most 256 bytes) returns `202` with a `submission_id`. **There is deliberately no free-text field (D37):** nothing a user types beyond a ticker symbol reaches the Server, so a position, a price paid or a reason cannot leak by accident, and the Desk has no user-authored text to defend against. The Desk stores the symbol, **token name**, time and state, in its own database, for quotas and cost control. `GET /v1/submissions/{id}` returns the state and result **to the submitter's token only**: `queued` → `analyzing` → `discarded` | `rejected` | `approved` | `invalid` | `not_covered` | `refused_quota`, with Analyst and Counsel feedback text. Results are **never sent as events**; the Workstation polls. A discard, an invalid draft or a Counsel rejection is visible only to the submitter. An approval becomes an ordinary public thesis with origin `user`, **without the submitter's name or token**; the link from thesis to submission lives only in the Desk's database. A ticker that is not covered answers `not_covered` and points to the ticker request (IF-B7); the idea is not silently dropped.
 
+**Hosts (D45).** For each role the owner chooses in the Desk's settings a host kind: **`api`** (a direct call to an LLM API with the owner's token) or **`agent`** (an agent CLI: `claude`, `agy`, `opencode` or `hermes`, started in a configured working directory with its skills, MCP servers, system prompt and parameters), so that a paying user of a Claude, Gemini or ChatGPT plan can use that plan. R11 and R12 apply unchanged: the model proposes, code disposes; the tool process exposes no write route; no model session holds an administration credential; the working directory holds no write-capable MCP server and no credential; the Analyst and the Counsel use different vendors. The working directory's contents are versioned and their hash is written into the run record. **A host must report token usage**; one that cannot is refused for real runs (the dry run measures it). A `rate_limited` answer stops the run, never a retry loop. The network allow-list of the run job is DataFeeder, NewsFeeder, Screener, Registrar-Hub and the vendor endpoint of each configured host, generated from the configuration and shown by `desk settings check`. **Not verified:** the vendors' terms for automated use of a consumer subscription (the owner's responsibility), the usage report format of each CLI, and the storage of a service login (mode 600 under `etc/secrets/desk/`).
+
 **Does not:** publish by itself, create a token, change a setting, call any provider other than the two configured, search the web, know any user's money, or read a Workstation.
 
 **Detailed design:** to be written as `docs/server/desk.md` (process model, DDL, `AnalystDraft` and verdict schemas, validator rule table, tests first).
@@ -392,6 +412,7 @@ The Registrar software run as a second instance, `registrar --instance hub`, on 
   - Reported per thesis: `realized_return_pct`, `r_multiple`, `mfe_pct`, `mae_pct`, and the **excess return versus the benchmark over the same holding window**. Every idea (with or without a plan) also gets the fixed-horizon excess at 5, 10, 15 sessions (30, 90, 180, 365 calendar days for ETFs).
   - Point-in-time: tracking reads only bars with `ingest_time <= t` (D8).
 - **Statistics.** `GET /v1/stats` returns counts, mean and median excess, R-multiples and barrier distribution by source and horizon, **always with the sample size and an interval, and suppresses any rate below the owner's minimum sample size**. There is no win rate without the benchmark and no calibration figure below that minimum.
+- **Rule version (D46).** The tracking and labelling rules below are implemented as a **new labeller rule version** behind the existing interfaces; the Registrar's current labelling mode and its golden tests stay unchanged, so older labels remain reproducible from prices and a rule version. No interface changes (R13).
 - **Late-filing guard (D40).** A thesis must be on the record before its outcome can be known. Every bundle carries `plan_date` and `bars_as_of`, and ingest stamps `received_at`. Registrar-Hub **rejects** a bundle whose `bars_as_of` is more than the owner's number of sessions old (`max_filing_lag_sessions`, no default; unset means ingest refuses and says why), and records the rejection append-only with its reason. **A shadow order can fill only on sessions that begin after `received_at`**, so a thesis filed after the fact can never be graded on prices that already happened. This keeps the track record, and therefore the go-live gate, from being cherry-picked or back-filled.
 - **Go-live gate (the owner's politics, no defaults, D35).** Registrar-Hub computes, per horizon class, a **gate report** from the closed shadow outcomes of published theses and states whether the gate is `open` or `closed`. The owner sets, at the CLI: the minimum number of closed, filled theses; the minimum calendar span they must cover; the minimum mean excess return versus the benchmark; and that the **lower bound of its interval is above zero**. The interval is **clustered by entry week** (theses entered in the same week count as one cluster, because they share a market regime), so overlapping windows do not overstate the evidence. If any criterion is unset the gate is `closed: unset`, and it names the missing one. The report always shows the sample size, the clusters, the interval and each criterion's state. The gate never blocks anything by itself (the owner places every order by hand); it is the rule that says when the owner may start acting on theses, and every Workstation component labels theses **paper only** while it is closed (WR11).
 - **Public REST API (new, read-only, scope `read`, port 8707):**
@@ -410,9 +431,20 @@ The Registrar software run as a second instance, `registrar --instance hub`, on 
 - **Detailed design:** `docs/server/registrar-hub.md` (to be written): the plane flag, the read API, the outbox, tracking algorithms in pseudocode, tests first. The Registrar's existing CLAUDE.md governs its internals.
 
 
+#### S14 Predictor (new)
+- **Description:** replay, walk-forward evaluation and scoring over the **public** record. It moved from the Workstation to the Server (D33 closed, D44): the training data is the Server's shared record, and no user's private data is ever an input.
+- **Objectives:** #4, improve thesis validation and plan generation once enough closed records exist.
+- **Does:** reads labelled outcomes from Registrar-Hub (IF-S31) and idea snapshots and grades from the Screener (IF-S32), only through their REST APIs with `read` tokens (R2); replays the record **point in time** (no look-ahead), evaluates **walk-forward** with a holdout; baselines first (null and random, then a rule), a learned model only when the owner's minimum sample size of closed records exists; stores models, evaluations and scores in its own database (IF-S33); serves scores read-only.
+- **Rules:** a score is **advisory** and never replaces the Counsel's veto, the Validator or the user's decision; every score records the **model version**, the training window and the sample size; **no figure is served below the owner's minimum sample size** (unset means the Predictor trains nothing and says so); it never triages, filters or reorders the Desk's or the Screener's candidates, because that would bias the dataset; no money, no user identity, no free text. It is read through the Proxy like the other APIs (P2).
+- **REST API (read-only, scope `read`, port 8708):** `GET /v1/health` (public), `GET /v1/scores?thesis_id=` and `GET /v1/scores/{thesis_id}` (score, `model_version`, `sample_size`, `trained_through`, `status`: `ok`, `below_minimum`, `no_model`), `GET /v1/models` (versions and evaluation summaries). All under `/v1` (R9). The **external calibrated scorer** (D27) attaches here: a reserved port, built only after enough graded records exist.
+- **Tokens:** prefix `pd_`, scope `read`, created only at the local CLI (`predictor tokens create|list|revoke|rotate|audit`), one per user (4.7).
+- **Jobs:** `predictor train` (after `registrar-hub track`, cadence the owner sets) and `predictor score` (scores new published theses); both refuse below the minimum sample size.
+- **Code origin:** the baselines in the Registrar repository (`replay`, `walkforward`, `holdout`, `pit`, `null_random`, `rule_v0`) move to a new `Predictor` repository; the Registrar stops importing them (the existing layering test stays valid).
+- **Detailed design:** `docs/server/predictor.md` (draft, tests first).
+
 ### 4.7 Auth, tokens and privacy
 
-- **One token per user per service**, named `<user>.<service>`, each created by the owner at that service's local CLI (R6). A user has **seven**:
+- **One token per user per service**, named `<user>.<service>`, each created by the owner at that service's local CLI (R6). A user has **eight**:
 
 | Token | Service | Scope | Lets the holder |
 | :--- | :--- | :--- | :--- |
@@ -421,18 +453,19 @@ The Registrar software run as a second instance, `registrar --instance hub`, on 
 | `<user>.screener` (`sc_…`) | Screener | `read`, `request` | read ideas and grades; ask for ticker coverage |
 | `<user>.registrar` (`rg_…`) | Registrar-Hub | `read` | read public theses, events, outcomes, statistics |
 | `<user>.desk` (`ds_…`) | Desk | `submit` | submit an idea; read **only that token's own** submissions |
+| `<user>.predictor` (`pd_…`) | Predictor | `read` | read advisory scores and model summaries |
 | `<user>.eventhub-waker` (`eh_…`) | EventHub | `read,ack` | the Waker's stream and cursor |
 | `<user>.eventhub-alerts` (`eh_…`) | EventHub | `read,ack` | the Local Alerts' stream and cursor |
 
 - **EventHub cursor identity is the token name**, so each consumer has an independent, durable cursor (hence two EventHub tokens, D18). Server-hub token files on a Workstation are named `eventhub-server-*.token`.
-- **Rotation:** tokens live at most 90 days, with `--ttl` required and no default (D19). Rotation restarts the expiry with a grace of at most one day, so a remote user must install a rotated token within a day. `findaemon-tokencheck.timer` warns before expiry. Rotation is an owner action at the local CLI. `finn user add|list|revoke|rotate|audit` (`docs/multiuser.md`, D20) creates and lists the seven tokens.
+- **Rotation:** tokens live at most 90 days, with `--ttl` required and no default (D19). Rotation restarts the expiry with a grace of at most one day, so a remote user must install a rotated token within a day. `finndaemon-tokencheck.timer` warns before expiry. Rotation is an owner action at the local CLI. `finn user add|list|revoke|rotate|audit` (`docs/multiuser.md`, D20) creates and lists the seven tokens.
 - **What the Server records about a user:**
   - Per service, in its auth database: token id, endpoint *template* (for example `GET /v1/bars/{symbol}`) and HTTP status. Not the ticker path, query string or body. Service request logs are off and the Proxy has no access log (P8).
   - **Desk, only for a submission the user chose to send:** the symbol, the token name, the time and the result, for quotas and cost control (4.6 S12). A submission has no free-text field.
   - **Ticker requests:** the symbol, the date first requested and a counter. No identity (A6).
   - Nothing else. Reading theses, ideas or prices leaves no record of what was read.
 - **Publish tokens** exist only for DataFeeder, NewsFeeder, Screener and Registrar-Hub, each bound to its source name, and are never given to a Workstation, to S11 or to a model session.
-- **The Desk's LLM credentials** are the owner's, kept in the `findaemon-desk` user's home (mode 600), never in the service user's `secrets/`, never in a log, never in a backup, never visible to a model session, never sent to a Workstation.
+- **The Desk's LLM credentials** are the owner's, kept under `etc/secrets/desk/` (directory 700, files 600) owned by `finndaemon-desk`, never readable by the service user, never in a log, never in a backup, never visible to a model session, never sent to a Workstation.
 
 ### 4.8 Jobs and schedule
 
@@ -449,6 +482,7 @@ All times and cadences are the owner's decision (no defaults). Every job is idem
 | **Thesis run (submissions)** | `desk run --submissions` | Desk | queued submissions, quotas, budget | every N minutes, owner's choice |
 | **Ingest of filings** | `registrar-hub ingest` | Registrar-Hub | bundles in the filing outbox | every N minutes and after each Desk run |
 | **Shadow tracking** | `registrar-hub track` | Registrar-Hub | later bars, `eod_closed` | once per weekday after the screen |
+| **Predictor training and scoring** | `predictor train`, `predictor score` | Predictor | closed outcomes at or above the owner's minimum sample size | after shadow tracking, cadence the owner sets; refuses below the minimum |
 | Coverage check | `screener requests check` | Screener | pending requests | daily |
 | Event retention | `eventhub prune --older-than D` | EventHub | built (4.13) | owner's choice, e.g. weekly |
 | Backup | existing backup job | InfraSetup | — | nightly |
@@ -473,7 +507,13 @@ There is deliberately **no event for a user's submission result** (it would reve
 
 ### 4.10 Layout, secrets, backups
 
-Under `FINDAEMON_HOME` (default `~/.findaemon`): one directory per component (`datafeeder/`, `newsfeeder/`, `eventhub/`, `screener/`, `desk/`, `registrar-hub/`), each with `instances/<name>/` holding its databases or SQLite files, `run/<name>.pid`, `logs/<name>.log`; and `secrets/` (mode 700; token files and connection strings mode 600). One OS user owns the service processes (on Linux production a dedicated non-login user; on this Mac the owner's account); **the Desk's run job and S11 each have their own OS user on Linux** and their own credential directories. Code and units are not writable by the service user. The operator action log lives in `logs/operator/`, readable by the owner, append-only for the Operator. Each Desk run writes a run record (candidates, verdicts, tokens used per provider, stop reason) readable by the owner and S11.
+A **prefix** has one shape, in every mode: `bin/` (the `finndaemon` CLI, launchers), `lib/` (one virtualenv per component), `share/` (units and plists, SQL, docs, example profiles, `VERSION`), `etc/` (settings, and `etc/secrets/<component>/`: mode 710 directory, 700 for the Desk's, token files and connection strings 600) and `var/` (state: `<component>/instances/<name>/` databases and SQLite files, `run/` pid files, `log/`). **Everything of ours lives inside the prefix.** Outside it, and only these: PostgreSQL at its system default (4.14), the links that register units and plists, the sudoers link, the `/opt/FinnDaemon` symlink, the journal, and the owner's `--backup-dir`.
+
+**Mode A (Linux, WSL2, macOS; root once to install).** Prefix `/opt/FinnDaemon-<version>` (`<version>` is the release number in `share/VERSION`, for example `2.1`); `/opt/FinnDaemon` is a symlink to the active one, and units and the sudoers file reference the symlink. Three OS users, one per trust boundary (so each could later map to one container UID): **`finndaemon`** (all services and jobs), **`finndaemon-desk`** (the Desk's run job and its LLM credential) and **`finndaemon-sysop`** (the Server Operator, S11). `bin/ lib/ share/` are `root:root` and read-only to all three; `etc/` is `root:finndaemon` 750; `etc/secrets/desk/` is `finndaemon-desk` 700; `var/` is `finndaemon`, except `var/desk/` (`finndaemon-desk`, group-readable, the write-once filing outbox of IF-S24) and `var/log/operator/` (append-only for `finndaemon-sysop`, readable by the owner). The owner's shell account joins the group `finndaemon`; `setup.sh` prints the `usermod` command and never runs it.
+
+**Mode B.** Prefix `$HOME/FinnDaemon`, one unversioned directory owned by the user; `secrets/` 700. **Mode C.** The Workstation part in `$HOME/FinnDaemon` and the Server part in `/opt/FinnDaemon-<version>`; `setup.sh` asks for `sudo` once to create the Server prefix and `chown`s it to the installing user, after which nothing needs root and there are no dedicated users, so the separation of the Desk and S11 is **not enforced** in mode C (as on this Mac today). A Server database and a Workstation database never share a role (R2).
+
+**Upgrade.** Mode A and the Server part of C: install the new prefix beside the old one, stop, copy `etc/` and `var/` into it, run each component's additive schema step against the same PostgreSQL, flip the `/opt/FinnDaemon` symlink, start, verify; rollback flips the symlink back (schema changes are additive, so a rollback does not undo them). Mode B and the Workstation part of C: back up, replace `bin/ lib/ share/` in place, keep `etc/`, `var/` and `secrets/`. **Old homes** (`~/.analysts`, `~/.registrar`, `~/.finn`, `~/.eventhub-local`, `~/.findaemon`) are never moved by the installer: `setup.sh` prints the backup, copy and verify commands and the `*_HOME` variables that keep them working in place. Each Desk run writes a run record (candidates, verdicts, tokens used per provider, host and working-directory hash, stop reason) readable by the owner and S11. The operator action log lives in `var/log/operator/`.
 
 ### 4.11 Mode L on this machine
 
@@ -481,8 +521,8 @@ When Server and Workstation share this Mac: Profile Minimal or Standard, no Prox
 
 ### 4.12 Operations: diagnostics and setup
 
-- **Setup:** `InfraSetup/setup.sh` (wizard, `--dry-run` supported); the Ubuntu server path is `./setup.sh --profile server` (the narrow profile stays the default, D21). S11 may drive it in Setup mode with the owner's approvals.
-- **Daily operation:** `findaemon status` and `findaemon check`; health at `http://127.0.0.1:<port>/v1/health`; logs under `FINDAEMON_HOME/<component>/instances/<name>/logs/`.
+- **Setup:** `InfraSetup/setup.sh --mode A|B|C` (wizard, `--dry-run` supported; `--yes` never approves `sudo`; `--profile server|workstation|full` stays as an alias for one release); the Server path is mode A with the narrow selection as default (D21). S11 may drive it in Setup mode with the owner's approvals.
+- **Daily operation:** `finndaemon status` and `finndaemon check`; health at `http://127.0.0.1:<port>/v1/health`; logs under `<prefix>/var/log/` and the journal.
 - **Who does it:** the owner by shell (IF-X3), or S11 in Operate mode on the owner's request (IF-S17). Both follow the runbook (S10).
 - **There is no network administration (R12).** Starting, stopping, reading logs, creating or rotating a token, changing a setting or profile, restoring data and setting the Desk's budget are possible only from a shell on the Server machine. No Workstation tool, and no model session on either plane, holds an administration credential; the Workstation Operator's operations tool covers the Workstation only. S11 prints a token-creation command and the owner runs it (R6).
 
@@ -492,27 +532,47 @@ When Server and Workstation share this Mac: Profile Minimal or Standard, no Prox
 1. **Screener** (S5): the whole component, per `docs/server/screener.md` and the amendments of 4.6, with install and setup scripts, tests and README.
 2. **Extraction** of the earnings filter and sector radar logic from Analysts into the Screener's pipelines (with the additive snapshot keys they need). Until then the Server has no shared ideas.
 3. **Register** the event kinds (4.9) and the feeders' kinds at EventHub; create the publish tokens; configure the feeders' event sinks and the Screener's and Registrar-Hub's outboxes.
-4. **findaemon:** add `screener`, `registrar-hub`, `desk` (and the Proxy) to the start, stop, status and check lists and to the systemd target; remove Workstation-only services from the Server target.
-5. **Desk (S12):** intake daemon, run job, two-pool budget meter and gate with the admission check, the `--dry-run` mode, Validator, read-only Toolkit MCP wiring with tokens kept out of the model's reach, the owner's profile and settings, the `findaemon-desk` user, tests first. `docs/server/desk.md`.
-6. **Registrar-Hub (S13):** the `plane=hub` flag, the late-filing guard and its rejection table, the read API (including `/gate` and the week-clustered interval), the transactional outbox, the filing path from the Desk, tracking and statistics with the rules of 4.6 S13, tests first. `docs/server/registrar-hub.md`.
+4. **finndaemon:** add `screener`, `registrar-hub`, `desk` (and the Proxy) to the start, stop, status and check lists and to the systemd target; remove Workstation-only services from the Server target.
+5. **Desk (S12):** intake daemon, run job, two-pool budget meter and gate with the admission check, the `--dry-run` mode, Validator, read-only Toolkit MCP wiring with tokens kept out of the model's reach, the owner's profile and settings, the `finndaemon-desk` user, tests first. `docs/server/desk.md`.
+6. **Registrar-Hub (S13):** the `plane=hub` flag, the late-filing guard and its rejection table, the read API (including `/gate` and the week-clustered interval), the transactional outbox, the filing path from the Desk, tracking and statistics with the rules of 4.6 S13 as a new labeller rule version (D46), tests first. `docs/server/registrar-hub.md`.
 7. **Move** the Analyst, Counsel and Toolkit (W2–W4) code and its tests under the Desk; remove them from the Workstation build (5.6).
-8. **Proxy** `docs/proxy.md` v0.3: six services, three `POST`s, the curated coverage rule, the lockout rule.
+8. **Proxy** `docs/proxy.md` v0.3: seven services (Predictor added), three `POST`s, the curated coverage rule, the lockout rule (v0.4).
 9. **DataFeeder lists** `universe`, `priority`, `benchmarks` created and populated by the owner.
 10. **`eventhub prune`** (documented, not built).
 11. **Runbook** `HUB_RUNBOOK.md`, with the Desk and Registrar-Hub sections.
-12. **Server Operator** setup: operator OS user (`findaemon-sysop`), sudo whitelist, action log, budget setting, agent-host configuration, system prompt.
+12. **Server Operator** setup: operator OS user (`finndaemon-sysop`), sudo whitelist, action log, budget setting, agent-host configuration, system prompt.
 13. **Example profiles** for the Screener and the Desk (D39), reviewed with the owner before they ship.
-14. **User onboarding:** `finn user add` creates the seven tokens for a named user and prints the Workstation configuration block.
+14. **User onboarding:** `finn user add` creates the eight tokens for a named user and prints the Workstation configuration block.
+15. **Predictor (S14):** new repository, port 8708, database `predictor`, REST API, jobs, token prefix `pd_`, the baselines moved out of the Registrar, Proxy path `/predictor`; `docs/server/predictor.md`; tests first.
+16. **Install modes (4.14):** `setup.sh --mode`, the prefix layout, the three users, `systemctl link`, launchd on macOS, the rename to `finndaemon`, the migration plan for old homes, `--backup-dir` outside the prefix.
+17. **Desk hosts (D45):** the host adapters (`api`, `claude`, `agy`, `opencode`, `hermes`), usage reporting, the generated network allow-list and the working-directory hash in the run record.
 
 **Not verified yet (must be proven before relying on it):**
 - That every existing client accepts a base URL containing a path prefix and an `https` scheme (they accept only loopback today).
-- The `findaemon-*` units and the server path on a real Linux host.
+- The `finndaemon-*` units and the server path on a real Linux host, including `systemctl link` of units kept in the prefix, a sudoers link into the prefix, and the 710 secrets directories.
+- That every component honours a relocated home and a read-only prefix (read from the specs, not run); launchd and `sysadminctl` on macOS mode A.
 - WSL2 networking for Remote mode.
 - The feeders' event sink publishing end to end into EventHub on real data.
 - That `eventhub prune` is built as documented.
 - That the owner's agent hosts report token usage for the budget meter, and that a read-only Toolkit MCP can keep its tokens out of the model's context.
 - That two LLM vendors with the Analyst and Counsel prompts produce schema-valid drafts at an acceptable rate; the Validator's rejection rate is measured in the first runs and reported to the owner.
 - EventHub's failed-token lockout behind the Proxy (P11 is the mitigation; an EventHub change to key on address plus token prefix needs the owner's approval).
+
+### 4.14 Install modes (D42)
+
+An **install mode** says which components one `setup.sh` run installs. It is independent of the requirement profile (4.3) and of the network topology (Mode L: Server and Workstation reach each other over loopback; Mode R: through the Proxy).
+
+| Mode | Installs | Where | Runs as |
+| :--- | :--- | :--- | :--- |
+| **A server** | the Server components the requirement profile needs, and nothing of the Workstation | `/opt/FinnDaemon-<version>` | `finndaemon`, `finndaemon-desk`, `finndaemon-sysop` |
+| **B workstation** | the Workstation components only; no Server component, no server database | `$HOME/FinnDaemon` | the user |
+| **C full** | A's components and B's on one machine | Server part `/opt/FinnDaemon-<version>`, Workstation part `$HOME/FinnDaemon` | the installing user |
+
+- **PostgreSQL is the system default:** apt PGDG PostgreSQL 16 on Linux, Homebrew `postgresql@N` on macOS, its normal cluster and data directory, untouched. We create our databases and roles in it; it is the one data store outside the prefix, and S9 dumps our databases from it.
+- **Service management:** mode A uses system units (Linux, WSL2) or launchd daemons (macOS) kept in `share/` and linked; mode C uses `systemctl --user` units on Linux and WSL2 (they need `loginctl enable-linger` to survive logout) and the `finndaemon` supervisor on macOS; mode B uses the same user-level mechanism for the Workstation's scheduler.
+- **Backups:** `--backup-dir` is required, has no default and is refused if it lies inside the prefix.
+- **Naming:** directories are `FinnDaemon`; the CLI, units, OS users and environment variables are lowercase `finndaemon` / `FINNDAEMON_*`; `findaemon` stays as a deprecated wrapper for one release (D43).
+- **Containers (D1 unchanged):** the three users are the trust boundaries a later container image would keep; the Workstation's containers (5.1) follow the mode B shape inside the image.
 
 ---
 
@@ -526,7 +586,7 @@ When Server and Workstation share this Mac: Profile Minimal or Standard, no Prox
 
 | Container | Holds | Persistent state |
 | :--- | :--- | :--- |
-| **`finn-workstation`** | W1, W5, W6, W7, W8, W9, W10, W11, W13 (everything except the database) | volumes `events-local`, `workspace`, `registrar-home` (bundle archives, receipts, local copies of theses), read-only secrets |
+| **`finn-workstation`** | W1, W5, W6, W7, W9, W10, W11, W13 (everything except the database) | volumes `events-local`, `workspace`, `registrar-home` (bundle archives, receipts, local copies of theses), read-only secrets |
 | **`finn-pg`** | W12 (PostgreSQL for the Registrar) | volume `registrar-pgdata` |
 
 4. **Inside `finn-workstation`** PID 1 is a small init that runs exactly **four** long-lived processes: the Scheduler (W11), the Waker (W5), the Local EventHub (W6) and the Local Alerts consumer (W10). Everything else is a command run on demand by those processes or through the Agent Interface.
@@ -547,7 +607,7 @@ When Server and Workstation share this Mac: Profile Minimal or Standard, no Prox
 | **W5** | **Waker** | daemon | exists; role reduced to waking the Operator | `finn-workstation` |
 | **W6** | **Local EventHub** | daemon, a second instance of EventHub | exists as software; this instance is new | `finn-workstation` |
 | **W7** | **Registrar** (personal instance) | CLI jobs and library | exists; shadow tracking of theses now lives in S13 | `finn-workstation` |
-| **W8** | **Predictor** | batch jobs inside the Registrar repo | exists (baselines); placement revisited at build step 7 (D33) | `finn-workstation` |
+| ~~W8~~ | ~~Predictor~~ | **retired: moved to the Server as S14 Predictor (D33 closed, D44)** | — | — |
 | **W9** | **Portfolio Ledger, Fit check and Sizer** | module of the Registrar | partial: orders exist; portfolio definitions, fit check and sizer to build | `finn-workstation` |
 | **W10** | **Local Alerts** | daemon | **new** | `finn-workstation` |
 | **W11** | **Workstation Scheduler** | daemon | **new** | `finn-workstation` |
@@ -585,12 +645,8 @@ Not components, but part of the Workstation's surroundings and owned by the user
 - **Does not:** shadow-track theses (S13 does it once for everyone), predict, place orders or decide.
 - **Interfaces:** IF-W1, IF-W6, IF-W7, IF-W19, IF-W20.
 
-#### W8 Predictor
-- **Description:** replay, walk-forward evaluation and scoring over labelled data. Baselines first (null, rules); a learned model only when enough closed records exist.
-- **Objectives:** #4: improve thesis validation and plan generation once sufficient data exists.
-- **Rules:** a score is advisory and never replaces Counsel's veto or the user's decision; every score records the model version; no figure is shown below the owner's minimum sample size.
-- **Placement:** the largest and least biased training set is the Server's shared record (S13 outcomes and the Screener's grades), so where the Predictor runs is decided at build step 7 (D33). Its interfaces are fixed now: it reads labelled outcomes (IF-W15) and offers an advisory score (IF-W16).
-- **Interfaces:** IF-W15, IF-W16.
+#### W8 Predictor (retired)
+Moved to the Server as **S14 Predictor** (4.6, D33 closed, D44). The Workstation no longer trains or scores; Operator Tools read scores from S14 through IF-B8. IF-W15 and IF-W16 are retired.
 
 #### W9 Portfolio Ledger, Fit check and Sizer
 - **Description:** the user's portfolios, and the orders and fills they report manually, plus the deterministic fit check and position sizer. Each portfolio has its own horizon, return target and rules, all set by the user at the CLI with **no defaults**; an unset rule means the check and the sizer refuse and say which is missing.
@@ -611,14 +667,14 @@ Not components, but part of the Workstation's surroundings and owned by the user
 
 #### W11 Workstation Scheduler
 - **Description:** a small in-container scheduler that runs the Workstation's recurring jobs, replacing host cron.
-- **Objectives:** run the Registrar's personal jobs (personal outcome labelling against the Server's shadow outcomes, track record, Predictor jobs) and `finn submissions poll`, on the user's schedule or when the Server's `eod_closed` arrives.
+- **Objectives:** run the Registrar's personal jobs (personal outcome labelling against the Server's shadow outcomes, track record) and `finn submissions poll`, on the user's schedule or when the Server's `eod_closed` arrives.
 - **Rules:** no default schedule; every job is idempotent; a missed run (laptop asleep, container stopped) is simply run on the next start.
 - **Interfaces:** IF-W12.
 
 #### W12 Registrar Database
 - **Description:** PostgreSQL 16 in its own container with the Registrar's separate roles, created by an init script, data in `registrar-pgdata`.
 - **Objectives:** durable, role-separated storage for #3.
-- **Rules:** no published port; only W7 and W8 connect; one volume; dumped by the user's backup command.
+- **Rules:** no published port; only W7 connects; one volume; dumped by the user's backup command.
 
 #### W13 Operator Tools (new)
 - **Description:** the only way the Operator reaches the Server and the Registrar. A **read-only MCP server** (every tool is one GET route, with a test requiring a tool or a written reason per route) and a set of **allow-listed `finn` commands** for the writes, each started only with the user's approval of the exact command.
@@ -626,7 +682,8 @@ Not components, but part of the Workstation's surroundings and owned by the user
 - **Untrusted text (WR10):** every free-text field it returns from the Server is named `untrusted_text`; typed fields are validated; the permission file it generates denies building a write command from an `untrusted_text` value.
 - **Writes (commands, never MCP):** `finn submit`, `finn ticker request`, `registrar decision|order|portfolio …`, `finn fit`, `finn size`.
 - **Removed from the Workstation:** ticker lookup and earnings refresh (D17: owner-side only), and the list-index, levels and sources tools (B6), because they stop working against the Server.
-- **Interfaces:** IF-W1, IF-W6, IF-W10, IF-W19.
+- **Reads scores** from the Predictor (IF-B8), shown as advisory, with the model version and sample size.
+- **Interfaces:** IF-W1, IF-W6, IF-W10, IF-W19, IF-B8.
 
 ### 5.4 Workstation interfaces
 
@@ -640,7 +697,7 @@ IDs are never reused; a retired ID stays listed.
 | ~~IF-W4~~ | ~~W2 Analyst ↔ W3 Counsel~~ | retired: the review is internal to the Desk (S12) | — | retired |
 | ~~IF-W5~~ | ~~W4 → W7 filing outbox~~ | retired on the Workstation: the filing outbox is now IF-S24 on the Server | — | retired |
 | **IF-W6** | W13, W7, W9 → Server | IF-B1, IF-B4 to IF-B7 | prices, news, ideas, theses, submissions, coverage | to build (https and path prefix) |
-| **IF-W7** | W7, W8 → W12 | PostgreSQL over the private container network | the journal | exists |
+| **IF-W7** | W7 → W12 | PostgreSQL over the private container network | the journal | exists |
 | **IF-W8** | W10 Local Alerts ← Server EventHub | IF-B2, `price_drop` and `thesis_updated` | notify | new |
 | **IF-W9** | W1 (through the agent host) → the user's LLM provider | outbound HTTPS with the user's credentials | the Operator's reasoning | exists |
 | **IF-W10** | **Agent host ↔ `finn-workstation`: the Agent Interface** | (a) MCP over stdio: `exec -i finn-workstation finn mcp`, read-only; (b) allow-listed CLI commands through `exec`. Placement A from outside the container through host shims, Placement B from inside | the only way any agent reaches any component | exists as CLI and MCP; the `exec` packaging and shims are new |
@@ -648,8 +705,8 @@ IDs are never reused; a retired ID stays listed.
 | **IF-W12** | W11 → job commands | process execution inside the container | run recurring jobs, including `finn submissions poll` | new |
 | **IF-W13** | W10 → notification channels | HTTPS to `ntfy` or webhook; append to the alerts feed file | notify the user | new |
 | **IF-W14** | containers ↔ host | volumes, read-only secret files, the spool directory, no published ports, no Docker socket | persistence and secrets | new |
-| **IF-W15** | W8 ← W7 | reads labelled outcomes through the Registrar's read interface | training and evaluation | exists |
-| **IF-W16** | W8 → W13 | an advisory score for a thesis, shown by the Operator; also the reserved port for an external calibrated scorer (D27) | advisory score | reserved |
+| ~~IF-W15~~ | ~~W8 ← W7~~ | **retired** (replaced by IF-S31 on the Server) | — | retired |
+| ~~IF-W16~~ | ~~W8 → W13~~ | **retired** (scores come from S14 through IF-B8; the external scorer port of D27 attaches to S14) | — | retired |
 | **IF-W17** | W1 → W5, W6, W10, W11, W12 | one `status` command through the Agent Interface | report Workstation health to the user | to build |
 | **IF-W18** | W5 Waker ← W6 Local EventHub | the same stream and cursor API as IF-B2, on `127.0.0.1:8714` | wake on private events | exists as software |
 | **IF-W19** | W7, W11, W13 → W6 | `POST /v1/events` with publish tokens bound to their source names | announce submissions and results, decisions, job failures | to configure |
@@ -659,7 +716,7 @@ IDs are never reused; a retired ID stays listed.
 
 | # | Rule |
 | :--- | :--- |
-| **WR1** | Components call each other only through the interfaces of 5.4. No component reads another's database or files. Only W7 and W8 connect to W12. |
+| **WR1** | Components call each other only through the interfaces of 5.4. No component reads another's database or files. Only W7 connects to W12. |
 | **WR2** | An agent reaches the system only through the Agent Interface (IF-W10). The system never hands an agent a database connection, a token file or a Docker socket. In Placement A the agent host is the user's own process; protection from a hostile host is out of scope. |
 | **WR3** | Private events go only to the Local EventHub (W6); nothing private is ever published to the Server's EventHub. **A Workstation's only writes to the Server are IF-B3 (its cursor), IF-B4 (a submission) and IF-B7 (a ticker request), and the last two only as a deliberate user action (WR8).** The structural guard is in the client: it refuses to send to the Server hub's address from any write path other than the cursor. |
 | **WR4** | Every politic (limits, rules, launcher, capital, risk percentages, alert channels, schedules) is set by the user at the CLI, has no default, and unset means the component does nothing. |
@@ -677,7 +734,7 @@ IDs are never reused; a retired ID stays listed.
 **To build or change:**
 1. Containerize: Containerfile for `finn-workstation`, `compose.workstation.yml`, `finn-pg` with the Registrar's roles created by an init script, volumes (including `registrar-home`), secrets mounts, the spool directory, hardening of 5.1, and the extension point for Placement B.
 2. **Local EventHub (W6):** second EventHub instance on port 8714, kinds registered (at least `submission_result` and `job_failed` for the Waker and W10), tokens issued; the Registrar and the Scheduler publish to it; the Waker consumes both hubs with independent cursors. The private-event guard becomes structural (WR3).
-3. Point the Waker, Registrar, Predictor and the read tools at the Server base URLs and tokens (IF-W2, IF-W6): accept `https`, a path prefix, and the one declared gateway host; one base-URL convention (the base ends at the service prefix, clients append `/v1`).
+3. Point the Waker, Registrar and the read tools at the Server base URLs and tokens (IF-W2, IF-W6): accept `https`, a path prefix, and the one declared gateway host; one base-URL convention (the base ends at the service prefix, clients append `/v1`).
 4. **W13 Operator Tools:** build from the Toolkit's read-only tools and shims; remove the retired tools; `finn mcp`, `finn submit`, `finn ticker request`, `finn submissions poll`.
 5. **Operator Kit adapters** for agent hosts other than Claude Code, and updated Operator instructions (no Analyst or Counsel on the Workstation, no ticker lookup, the disclosure and consent step).
 6. **Local Alerts (W10)** and **Scheduler (W11)**; the scheduler's trigger is the clock and the Server's `eod_closed`.
@@ -706,6 +763,7 @@ Everything a Workstation may do to the Server is on this page.
 | **IF-B5** | **Submission status.** | Desk `GET /desk/v1/submissions/{id}`: state and result, **only for the submitting token**. Polled; never pushed as an event. |
 | **IF-B6** | **Theses (REST).** Read-only. | Registrar-Hub `GET /registrar/v1/theses`, `/theses/{id}`, `/theses/{id}/events`, `/theses/{id}/outcome`, `/stats`, `/gate`. Public theses only; no `submitter` row is ever returned. Auth: the user's `rg_` token. |
 | **IF-B7** | **Request coverage.** | Screener `POST /screener/v1/ticker-requests` (at most 256 bytes, scope `request`) and `GET …?symbols=`. Manual approval, anonymous count (A6). |
+| **IF-B8** | **Predictor scores (REST).** Read-only. | Predictor `GET /predictor/v1/scores`, `/scores/{thesis_id}`, `/models`. Advisory only; auth: the user's `pd_` token. |
 
 **Rules**
 1. **Workstations write to the Server only through IF-B3, IF-B4 and IF-B7.** IF-B4 and IF-B7 only as a deliberate user action with consent (WR8). No route lets a Workstation publish an event, create a token, change a setting or administer anything (R12).
@@ -760,7 +818,7 @@ No LLM is in the data path: nothing the feeders, the Screener, EventHub or gradi
 - **Fairness and cost:** each service's per-token rate limits; Screener results and theses are computed once for all users, so Server load and LLM cost grow with the universe, not with the number of users. The only per-user cost is submissions, bounded by the owner's per-user daily quota and the Desk's budget.
 - **Independence:** each user chooses their own Operator LLM, portfolios, horizons, return targets and broker or manual mode.
 - **Gate:** no second user and no Remote exposure of raw data until the data licence is resolved (D2); Mode L is unaffected.
-- **Onboarding:** the owner runs `finn user add --ttl …` (4.13 item 13), gives the user the Proxy address and seven tokens, and the user installs the Workstation package and enters them. Nothing is created on the Server except the tokens.
+- **Onboarding:** the owner runs `finn user add --ttl …` (4.13 item 13), gives the user the Proxy address and eight tokens, and the user installs the Workstation package and enters them. Nothing is created on the Server except the tokens.
 - **Out of scope for now:** federated or community training, shared third-party idea pools, billing, internet-facing exposure.
 
 ## 10. Workflows
@@ -792,7 +850,7 @@ If the user does not submit, nothing leaves the Workstation, and no analysis of 
 | #1 recommendations | Screener (shared ideas) and Desk (Analyst, Validator, Counsel) on the Server; the Operator presents, W9 fits and sizes on the Workstation. |
 | #2 plans and thesis validation | Desk (Analyst, Validator, Counsel), stored in Registrar-Hub; the user's own ideas through WF1. |
 | #3 record everything | Registrar-Hub (shared, all ideas and theses graded), Registrar (personal), Screener ideas and grades. |
-| #4 prediction | Predictor, fed by the shared record and the personal record; baselines first (D33 placement). |
+| #4 prediction | Predictor (S14), fed by the shared public record; baselines first (D33 closed). |
 | #5 automation, manual mode | Manual mode is the system today. Algo engine interface reserved (section 13). |
 | #6 multi-user | Sections 2, 3, 4.7, 6, 7, 9. |
 | #7 Operator, 7A | Workstation Operator for the user's side; Server Operator (S11) with the runbook (S10) for the Server. |
@@ -812,7 +870,7 @@ Aligned with the owner's priority: make suggest, evaluate and grade work first.
 4. **Drop detection and local alerts.**
 5. **Server Operator and runbook** (S10, S11).
 6. **Mode R.** Proxy spec v0.3 and configuration, `finn user`, move the Server to a Linux or WSL2 host; verify the "not verified" items of 4.13. Gated by D2 before any second user.
-7. **Prediction (#4)** once enough graded records exist, with the scorer port of D27.
+7. **Prediction (#4), S14 Predictor,** once enough graded records exist, with the scorer port of D27.
 8. **ETF horizon (#8).**
 9. **Second user** (after D2 is resolved).
 10. **Automation (#5)** only when the system is mature.
@@ -825,7 +883,7 @@ Deferred to later or reserved: Jev, web search, server-side watchlists and alert
 
 - **Broker and algorithm engine.** A future `OrderIntent` with a risk check in front of any broker adapter, and a plugin contract for algorithms, reserved so the Registrar's order model can accept automated fills later. No code until the owner decides.
 - **Scheduled Server Operator runs.** S11 is on demand only in this version.
-- **Calibrated scorer (System One, "Jev").** A port through which an external calibrated model may attach an advisory score to a published thesis (IF-W16). It never triages or filters candidates, because that would bias the dataset, and it is built only after enough graded records exist (#4).
+- **Calibrated scorer (System One, "Jev").** A port through which an external calibrated model may attach an advisory score to a published thesis (a port of S14 Predictor; formerly IF-W16). It never triages or filters candidates, because that would bias the dataset, and it is built only after enough graded records exist (#4).
 
 ## 14. Non-goals
 
@@ -869,9 +927,18 @@ Intraday trading, automatic order submission, free-text fields in a submission, 
 - **D40 — Late-filing guard.** Registrar-Hub rejects a bundle older than the owner's number of sessions and lets a shadow order fill only on sessions after the bundle's receipt, so a thesis cannot be graded on prices that already happened.
 - **D41 — Exact-command approval and audit (WR12).** Every write command needs the user's approval of the exact command, logged before it runs in the personal Registrar's approval log; enforcement is the agent host's prompt, the log is evidence.
 
+**Closed in v2.1 (2026-12-07, owner's interview; wording in `DECISIONS.md`)**
+- **D33 — Predictor placement: the Server.** It needs no user data; it trains on the public record (S13, S5) and runs as S14.
+- **D34 — User submissions are build step 2**, right after the core loop, not inside step 1 (section 12).
+- **D42 — Install modes A, B, C and one prefix** (4.10, 4.14): `/opt/FinnDaemon-<version>` and `$HOME/FinnDaemon`, everything inside the prefix, three users in mode A, PostgreSQL at its system default, upgrade by new prefix and symlink, old homes by a printed plan only, macOS mode A offered, backups outside the prefix.
+- **D43 — Names:** directories `FinnDaemon`; CLI, units, users and variables `finndaemon`.
+- **D44 — Predictor (S14):** own component, port 8708, database `predictor`, REST API, token `pd_`, Proxy path `/predictor`; W8, IF-W15 and IF-W16 retired; IF-S31 to IF-S34 and IF-B8 added.
+- **D45 — Desk hosts:** `api` or an agent CLI (`claude`, `agy`, `opencode`, `hermes`) per role; usage reporting required; vendor terms are the owner's responsibility.
+- **D46 — Registrar-Hub tracking rules** are a new labeller rule version behind unchanged interfaces; late filing counted in sessions from the Hub's `received_at`; the Desk's evidence is an own-words note plus references, never quoted vendor text; thesis `origin` is `system|user` on the Hub (legacy values map to `system`); system discards and Counsel rejections stay public; an exit at the stop price when the fill session also stops out; a bundle rejected at re-validation is learned by the Desk from its receipt and never re-filed; an unknown valid symbol is accepted and ends `not_covered`.
+- **D47 — R13:** no interface changes without the owner's approval.
+
 **Open**
-- **D33 — Predictor placement** (Workstation or Server) is decided at build step 7.
-- **D34 — Confirm** that user submissions are built as step 2, right after the core loop, and not inside step 1 (see section 12).
+- None. Unset owner numbers (Validator profile, Desk budgets, quotas and retention, gate statistics and criteria, Proxy limits, Screener lockout and `requests.*`, portfolio rules, the ETF plan keys) are politics the owner types, never defaults.
 
 ## 16. Version history
 
@@ -881,6 +948,7 @@ Intraday trading, automatic order submission, free-text fields in a submission, 
 - **v1.3 — 2026-12-01.** Replaced section 5 with WORKSTATION COMPONENTS (W1–W12, IF-W1–IF-W20, WR1–WR7), with the Local EventHub so private events never reach the Server.
 - **v1.4 — 2026-12-01.** Futures added to the data interface (D11, D12 opened).
 - **v2.0 — 2026-12-03. **Adopted.**** Blueprint revision opened by the owner. **Thesis authoring moves to the Server:** new S12 Desk (Analyst, Counsel, Validator, intake, budget gate) and S13 Registrar-Hub (shared record, shadow tracking, public thesis API); Analyst, Counsel and Toolkit (W2–W4) retired from the Workstation; new W13 Operator Tools; W9 gains the fit check and sizer; user submissions (IF-B4, IF-B5), thesis reads (IF-B6) and ticker requests (IF-B7) added to the boundary; principles 2, 3 and 5 amended, rules R11 and R12 and WR8 and WR9 added; grading rules fixed; the Proxy fronts six services with three `POST`s; interfaces IF-S20 to IF-S30 and IF-X4 added, and the full connection matrix of Annex D. **Absorbs the decisions recorded for a v1.5 that was never issued** (D2, D12, A6, B6, D13–D21) and resolves the gaps listed in Annex B. New decisions D22–D32, amended after review on 2026-12-03 by D35–D41; open D33, D34. Rule changes elsewhere are listed in Annex A.
+- **v2.1 — 2026-12-07. **Adopted.**** Blueprint revision opened by the owner. Install modes A, B, C and the single-prefix layout (4.10, 4.14); the rename to `finndaemon`; the Predictor moves to the Server as S14 (W8, IF-W15, IF-W16 retired; IF-S31 to IF-S34, IF-B8, the `pd_` token and the `/predictor` path added); the Desk's host kinds; the Registrar-Hub tracking rule version and the related decisions D33, D34 closed and D42 to D47 added; new rule R13. No port, contract or rule R1 to R12 changed except as listed.
 
 ---
 
@@ -898,9 +966,19 @@ These files are not part of the blueprint, but they conflict with v2.0 and must 
 | `Analysts/CLAUDE.md`, `Analysts/` code | The Analyst, Counsel and Toolkit become the Desk's roles; the waker moves out; the Toolkit's store and read tools split between the Desk and W13. |
 | `Operator/CLAUDE.md` | No local Analyst or Counsel; no `analysts ticker lookup` or `earnings refresh` (D17); the disclosure and consent step; fit and size; polling a submission. |
 | `Registrar/CLAUDE.md` and code | The `plane` flag, the read API, the outbox, the profile gate, exact-decimal money, decisions per (thesis, portfolio). |
-| `InfraSetup` (`agents/operator.md`, `bin/findaemon`, `deploy/systemd`, `backup.sh`) | Rename the Server Operator prompt; add the Desk, Registrar-Hub and Screener services; remove Workstation services and the Workstation Registrar dump from the Server; the `findaemon-sysop` and `findaemon-desk` users. |
+| `InfraSetup` (`agents/operator.md`, `bin/finndaemon`, `deploy/systemd`, `backup.sh`) | Rename the Server Operator prompt; add the Desk, Registrar-Hub and Screener services; remove Workstation services and the Workstation Registrar dump from the Server; the `finndaemon-sysop` and `finndaemon-desk` users. |
 | `docs/proxy.md` | v0.3: six services, three `POST`s, P10 and P11, route IDs for the Desk and Registrar-Hub. |
 | `docs/server/`, `docs/workstation/` | New `desk.md` and `registrar-hub.md`; `components-status.md` and `portfolios.md` updated; `agent-interface.md` for W13. |
+
+### Annex A2. Amendments v2.1 requires elsewhere (applied in the same revision unless noted)
+
+| File | Change |
+| :--- | :--- |
+| `Blueprints/docs/install-profiles.md` | v2.1 block: modes A, B, C replace the profile names; the layout of 4.10 (applied as a block; the full rewrite follows the InfraSetup work) |
+| `Blueprints/docs/server/predictor.md` | new draft spec for S14 (applied) |
+| `Blueprints/docs/server/{desk,registrar-hub,server-operator,README}.md`, `docs/proxy.md`, `docs/multiuser.md`, `docs/workstation/{README,components-status,operator-tools}.md` | v2.1 blocks: paths and users, Desk hosts, tracking rule version, seven services and `/predictor`, eight tokens, Predictor retired from the Workstation (applied as blocks) |
+| `Blueprints/RULES.md` | R13 and the rename (applied) |
+| `InfraSetup`, `Registrar`, `Analysts`, `Desk`, `Proxy` repositories | code and component rule files follow later, tests first, one interface approval at a time (R13); not applied here |
 
 ## Annex B. Status of the gaps found in v1.4
 
@@ -912,7 +990,7 @@ These files are not part of the blueprint, but they conflict with v2.0 and must 
 | :--- | :--- | :--- |
 | Closed | 1 (verbs), 2 (tables), 3 (activations), 4 (run uniqueness), 5 (horizon unit), 6 (end-of-day), 7 (fixed parameters), 8 (calendar), 9 (locks per job kind), 10 (long only), 12 (`sc_`), 13 (formats), 14 (anonymity), 15 (quality), 16, 17 (missed days), 18 (point-in-time), 19 (lists per pipeline), 20, 21, 22 (`read:untrusted`), 23 (quote time), 24 (outbox), 25 (url), 27 (reprofile), 30 (two hub tokens), 44, 46, 47 | 4.4 R8, 4.5, 4.6 S5, 4.7, 4.9 |
 | Closed | 32 to 35, 37, 38, 41, 43 | 4.6 S11, S9, 4.7, 4.12 (no Monitor mode; S11 prints token commands; unmetered hosts refused; the Server Operator renamed with its own OS user; the Workstation Registrar never dumped on the Server; `finn user`) |
-| Open | 11 (earnings filter and radar snapshot keys), 26 (`doctor` and kinds), 28 (EventHub lockout; mitigated by P11), 29 (stream caps), 31 (proxy error codes), 36 (sudo whitelist, needs a Linux host), 39 (`eventhub prune` unbuilt, now in 4.13), 40 (`findaemon` changes, now in 4.13), 42 (rotation grace), 45 (watch-filtered seeded kinds, now noted in 4.9) | build and `docs/proxy.md` |
+| Open | 11 (earnings filter and radar snapshot keys), 26 (`doctor` and kinds), 28 (EventHub lockout; mitigated by P11), 29 (stream caps), 31 (proxy error codes), 36 (sudo whitelist, needs a Linux host), 39 (`eventhub prune` unbuilt, now in 4.13), 40 (`finndaemon` changes, now in 4.13), 42 (rotation grace), 45 (watch-filtered seeded kinds, now noted in 4.9) | build and `docs/proxy.md` |
 
 **Workstation gaps**
 
@@ -924,9 +1002,9 @@ These files are not part of the blueprint, but they conflict with v2.0 and must 
 ## Annex C. What the owner must still confirm, and what was not verified
 
 **Still to confirm after adoption (D33, D34 and the rest):**
-1. **D34:** user submissions as build step 2, right after the core loop.
-2. **D33:** Predictor placement can wait until step 7.
-3. **Thesis visibility:** system discards and Counsel rejections are public (for track-record transparency); user-submitted non-approvals are submitter-only. Say if system rejections should be owner-only too.
+1. **D34:** closed 2026-12-07: user submissions are build step 2.
+2. **D33:** closed 2026-12-07: the Predictor runs on the Server (S14).
+3. **Thesis visibility:** system discards and Counsel rejections are public (for track-record transparency); user-submitted non-approvals are submitter-only. Closed 2026-12-07: they stay public.
 4. **The Validator's thresholds, the Desk's budgets and quotas, and the go-live gate's criteria** are not set by this document; they are the owner's. Example profiles (D39) give a starting point for the Screener and the Validator only; the budget pools, quotas and gate criteria are always the owner's own numbers, set at the CLI, with a dry run before the first real run.
 5. **Data licence (D2):** broadcasting theses derived from provider data to other users is covered by the same gate.
 6. **Residual leak of a submission:** with very few users, an approval that appears shortly after one submission can still point at its submitter. The draft accepts this while the owner is the only user; revisit before a second user (D2).
@@ -964,9 +1042,10 @@ flowchart LR
         DI["S12 Desk intake 8706"]
         DR["S12 Desk run job"]
         RH["S13 Registrar-Hub 8707"]
+        PD["S14 Predictor 8708"]
         PG[("S1 PostgreSQL")]
         SCH["S7 Scheduler"]
-        SUP["S8 findaemon"]
+        SUP["S8 finndaemon"]
         BK["S9 Backup"]
         OP["S11 Server Operator"]
     end
@@ -990,14 +1069,18 @@ flowchart LR
     RH -->|"IF-S26"| DF
     RH -->|"IF-S28"| SC
     RH -.->|"IF-S27"| EH
+    PD -->|"IF-S31"| RH
+    PD -->|"IF-S32"| SC
     DF --> PG
     NF --> PG
     SC --> PG
     DI --> PG
     DR --> PG
     RH --> PG
+    PD --> PG
     SCH -->|"IF-S9 process exec"| SC
     SCH -->|"IF-S9"| DR
+    SCH -->|"IF-S34"| PD
     SCH -->|"IF-S9"| RH
     SUP -->|"IF-S10"| DF
     BK -->|"IF-S11"| PG
@@ -1029,7 +1112,6 @@ flowchart LR
         W5["W5 Waker"]
         W6["W6 Local EventHub 8714"]
         W7["W7 Registrar with W9 ledger, fit, sizer"]
-        W8["W8 Predictor"]
         W10["W10 Local Alerts"]
         W11["W11 Scheduler"]
     end
@@ -1040,7 +1122,7 @@ flowchart LR
     AH -->|"IF-W9"| LLMU["User's LLM provider"]
     W1 -.->|"IF-W11 files"| AH
     W13 -->|"IF-W1"| W7
-    W13 -->|"IF-W6 reads, IF-B4, IF-B5, IF-B7"| SAPI
+    W13 -->|"IF-W6 reads, IF-B4, IF-B5, IF-B7, IF-B8"| SAPI
     W7 -->|"IF-W6 reads, IF-B6"| SAPI
     W5 -->|"IF-W2 SSE, IF-B2, IF-B3"| SAPI
     W10 -->|"IF-W8 SSE"| SAPI
@@ -1055,8 +1137,6 @@ flowchart LR
     W10 <-->|"IF-W20 held and pending"| W7
     W10 -->|"IF-W13"| NOTIF["ntfy, webhook, feed file"]
     W7 -->|"IF-W7"| W12
-    W8 -->|"IF-W7"| W12
-    W8 -.->|"IF-W16 reserved"| W13
 ```
 
 ### D.2 Per component: what it calls, what calls it
@@ -1073,20 +1153,20 @@ flowchart LR
 | **S13 Registrar-Hub** | IF-S26 → S2; IF-S28 → S5; IF-S27 → S4 (outbox); S1 | IF-S21 ← S12 tools; IF-B6 ← Workstations via S6; IF-S24 ingest from the filing outbox; IF-S9 ← S7 (`ingest`, `track`) | read API; files in; events out |
 | **S6 Proxy** | IF-S12 → S2, S3, S4, S5, S12, S13 | IF-B1 to B7 ← Workstations (HTTPS) | HTTPS in, HTTP to loopback out |
 | **S7 Scheduler** | IF-S9 → job commands of S5, S12, S13, S4, S9 | none | process exec |
-| **S8 findaemon** | IF-S10 → every daemon | IF-S13 ← S11; the owner's shell | CLI, systemctl |
+| **S8 finndaemon** | IF-S10 → every daemon | IF-S13 ← S11; the owner's shell | CLI, systemctl |
 | **S9 Backup** | IF-S11 → S1 and SQLite files | IF-S9 ← S7 | `pg_dump`, file copy |
 | **S11 Server Operator** | IF-S13 → S8; IF-S14 → health routes and `status` CLIs; IF-S15 → logs, Desk run records; IF-S16 ← the runbook (file read); IF-S18 → LLM; IF-S19 → action log | IF-S17 ← the owner (terminal); IF-X3 | agent session; shell |
 | **Operator Kit (W1)** | IF-W11 → agent host workspace (files) | IF-W17 ← status; read by the agent host | generated files |
 | **Agent host (user's)** | IF-W10 → W13 (MCP, `exec`); IF-W9 → the user's LLM | IF-W3 ← W5 (launch); the user | MCP over stdio; CLI |
-| **W13 Operator Tools** | IF-W1 → W7; IF-W6 → Server (reads, IF-B4, B5, B7); IF-W19 → W6 | IF-W10 ← agent host; IF-W12 ← W11 | read-only MCP; allow-listed CLI |
+| **W13 Operator Tools** | IF-W1 → W7; IF-W6 → Server (reads, IF-B4, B5, B7, B8); IF-W19 → W6 | IF-W10 ← agent host; IF-W12 ← W11 | read-only MCP; allow-listed CLI |
 | **W5 Waker** | IF-W2 → Server hub (read, cursor); IF-W18 ↔ W6; IF-W3 → spool | none | SSE in; spool file out |
 | **W6 Local EventHub** | none | IF-W18 ← W5; IF-W19 ← W7, W11, W13 | private events |
-| **W7 Registrar (with W9)** | IF-W6 → Server (reads, IF-B6); IF-W7 → W12; IF-W19 → W6 | IF-W1 ← W13; IF-W20 ← W10; IF-W12 ← W11; IF-W15 ← W8 | CLI and library |
-| **W8 Predictor** | IF-W7 → W12 (through W7's read interface, IF-W15); IF-W16 → W13 (reserved) | IF-W12 ← W11 | batch |
+| **W7 Registrar (with W9)** | IF-W6 → Server (reads, IF-B6); IF-W7 → W12; IF-W19 → W6 | IF-W1 ← W13; IF-W20 ← W10; IF-W12 ← W11 | CLI and library |
+| **S14 Predictor** | IF-S31 → S13; IF-S32 → S5; IF-S33 → S1 | IF-S34 ← S7; IF-B8 ← Workstations via S6 | pull REST in and out; jobs |
 | **W10 Local Alerts** | IF-W8 → Server hub (read, own cursor); IF-W20 → W7; IF-W13 → notification channels | none | SSE in; HTTPS and file out |
-| **W11 Scheduler** | IF-W12 → W7, W8, W13; IF-W19 → W6 | none | process exec |
+| **W11 Scheduler** | IF-W12 → W7, W13; IF-W19 → W6 | none | process exec |
 | **Containers ↔ host** | IF-W14: volumes `events-local`, `workspace`, `registrar-home`, `registrar-pgdata`, read-only secret files, the spool directory; no published port, no Docker socket | — | mounts |
-| **W12 Registrar database** | none | IF-W7 ← W7, W8 only | SQL on the private container network |
+| **W12 Registrar database** | none | IF-W7 ← W7 only | SQL on the private container network |
 
 ### D.3 The five communication mechanisms
 

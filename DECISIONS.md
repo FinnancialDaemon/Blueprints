@@ -112,3 +112,30 @@ The Desk may run the Analyst and Counsel roles in either of two ways, chosen in 
 - Network allow-list for the vendor endpoint: "Yes, correct."
 - Blueprint: "Put the plans in the blueprint and we will review that in another session." Written as `docs/plan_desk_agent_hosts_and_install_modes.md` (not applied to design.md).
 - Repos: Screener, Proxy and Desk exist under github.com/FinnancialDaemon. Screener (`build-pure-core`, `radar-port`) and Proxy (`build-proxy`) branches pushed 2026-12-07. Desk NOT pushed: the GitHub repo uses SHA-256 object format and the local repo SHA-1.
+
+## 2026-12-07 interview: install modes (corrects the "install modes and layout" entry above; owner's words condensed)
+- Prefix: `/opt/FinnDaemon-[version]` is the PREFIX; state, etc, lib, everything inside it. Nothing of ours outside the prefix. Mode C: workstation in `$HOME/FinnDaemon`, server in `/opt/FinnDaemon-[version]`.
+- Mode C /opt: "One-time sudo, then user-owned (Recommended)". Upgrade: "Install new, copy state, flip symlink (Recommended)".
+- Outside-prefix exceptions: first answered "Own PG cluster inside prefix; units linked", then corrected: "I dont want weird configs for existing software infrastructure like databases. Use what is it by default." (PostgreSQL system default; units linked; sudoers).
+- Naming: "Dirs FinnDaemon, all else finndaemon (Recommended)".
+- Workstation dir: "Single $HOME/FinnDaemon (Recommended)". Old homes: "Printed plan, never automatic (Recommended)".
+- Users in A: first "One user for all of A", then corrected: "Thinking better, yes, we will use user separation, and the three users proposed previously. We really need that. Think in the users that will be needed if the infra runs in containers." Final: "Three users as before" (finndaemon, finndaemon-desk, finndaemon-sysop).
+- macOS mode A: "launchd daemons, same users, Homebrew PG binaries (Recommended)". Backups and version: "--backup-dir outside prefix; version = blueprint X.Y (Recommended)".
+- Draft: `docs/amendment_install_modes_draft.md` (not applied to design.md). Its four open points were accepted the same day (next bullet).
+- Accepted 2026-12-07 ("Accept all four"): mode C service management (user units on Linux/WSL, supervisor on macOS); secrets in `<prefix>/etc/secrets/<component>/`; owner joins group `finndaemon` (setup.sh prints `usermod`, never runs it); symlink `/opt/FinnDaemon`.
+
+## 2026-12-07 interview: closing the blueprint (owner's words; recorded verbatim or condensed)
+- **D33 Predictor:** "Lets go with 2. The predictor does not need to have user data anyway." = Predictor runs on the Server (not the Workstation); no user data. Details asked next.
+- **D34:** "Confirm step 2 (Recommended)" (user submissions are build step 2).
+- **Registrar-Hub O3, O4, O5:** "Accept all three (Recommended)" (exit price = stop when the fill session also stops out; system discards and Counsel rejections public; receipt `rejected:<reason>`, never re-filed).
+- **Desk O2:** "Confirm (Recommended)" (unknown valid symbol accepted at POST, resolved as `not_covered`).
+- **License of Blueprints:** "GPL v3 for code, CC BY-SA 4.0 for docs (Recommended)".
+- **Tracking rules (Registrar-Hub):** "Do the best, but make sure the interface remains the same. In fact this should be a rule: Not update interfaces, without approvals." (STANDING RULE.)
+- **Late filing:** "Approve as designed (Recommended)". **Evidence:** "Desk's own-words note plus references (Recommended)". **Origin:** "system|user on the Hub, old values mapped (Recommended)".
+- Owner: "Dont use W13. Use names of the components" (use component names in questions).
+
+### 2026-12-07 blueprint v2.1 (owner: "Cut v2.1 and merge without review")
+- **D33** Server (S14 Predictor, own REST API, port 8708, database `predictor`, token `pd_`, Proxy path `/predictor`: "New Server component with its own REST API (Recommended)"). **D34** step 2. **D42** install modes and single prefix. **D43** naming. **D44** Predictor. **D45** Desk hosts: "API plus claude, agy, opencode, hermes". **D46** Hub rules as one new rule version, interfaces unchanged. **D47** R13 (no interface changes without approval).
+- Operator Tools stay in the Analysts repository: "Stay in the Analysts repo (Recommended)".
+- Authority given: the agent may cut and merge `design.md` v2.1 and push Blueprints `main` without review; v2.0 archived at `archive/design_v2.0.md`.
+- License: GPL v3 (`LICENSE`) for code and CC BY-SA 4.0 (`LICENSE-DOCS`) for docs.

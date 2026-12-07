@@ -1,5 +1,8 @@
 # Workstation design documents (item 3)
 
+> **v2.1 amendment (2026-12-07, `design.md` v2.1).** The Predictor (W8) is **retired** from the Workstation and runs on the Server as S14 (D33 closed, D44); IF-W15 and IF-W16 are retired and Operator Tools read scores through IF-B8. Mode B puts the Workstation in `$HOME/FinnDaemon` (`design.md` 4.10).
+
+
 **Status:** v0.2, 2026-12-04, amended for blueprint v2.0 (Annex A; v0.1 was 2026-12-02). Detailed design and logic of the Workstation components of `design.md` v2.0 (section 5): W2 to W4 retired (the Desk is `docs/server/desk.md`), W13 Operator Tools new (`operator-tools.md`), W9 gains the fit check and sizer. Each document carries a **v2.0 amendment block** that overrides older text below it. These documents add detail and **change nothing in the blueprint**; `design.md` was not edited (hash `a425d731...ba2d7` identical in `/Users/<user>/FinnancialDaemon/design.md` and `Blueprints/design.md`, checked 2026-12-02). Where a document finds a hole, it is listed under "Gaps found in the blueprint" below for the owner; none is fixed here. Repos were read-only: nothing was run, built, committed or pushed. Docker was not running on this machine, so no container claim was tested.
 
 ## Index

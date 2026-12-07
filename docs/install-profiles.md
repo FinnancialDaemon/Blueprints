@@ -1,5 +1,8 @@
 # Install profiles: Server, Workstation, Full
 
+> **v2.1 amendment (2026-12-07, `design.md` v2.1).** Install profiles are now **install modes A server, B workstation, C full** (`design.md` 4.10, 4.14, D42, D43; draft rationale in `docs/amendment_install_modes_draft.md`). Everything of ours lives in one prefix: `/opt/FinnDaemon-<version>` (mode A, three users `finndaemon`, `finndaemon-desk`, `finndaemon-sysop`) and `$HOME/FinnDaemon` (mode B); mode C uses both, with one `sudo` step for the Server prefix. PostgreSQL stays at its system default. `/opt/findaemon`, `/var/lib/findaemon`, `~/.findaemon` and the names `findaemon-*` below are v2.0 and are replaced when InfraSetup is rebuilt (`--profile` stays an alias for one release). Where this document and `design.md` differ, `design.md` wins. The Predictor (S14, port 8708, database `predictor`) joins the Server set as opt-in `--include predictor`.
+
+
 **Authority:** this document describes what `InfraSetup/setup.sh --profile server|workstation|full` does. It adds detail and changes nothing in `design.md` (4.1 to 4.3, 4.11, 4.12, 5.1, 12). If anything here seems to contradict `design.md`, `design.md` wins and the conflict goes to the owner.
 **Status:** 2026-12-06, InfraSetup branch `build-services` (head `01e22ae`; built on `v2-rules`, none merged), offline tests only (`tests/test_install_profiles.sh`). **Nothing was run on a real host.**
 

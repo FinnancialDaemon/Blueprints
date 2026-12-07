@@ -1,5 +1,8 @@
 # W13 Operator Tools: detailed design
 
+> **v2.1 amendment (2026-12-07, `design.md` v2.1).** Operator Tools also read advisory scores from the Predictor (IF-B8, `pd_` token), always shown as advisory with `model_version` and `sample_size`. O1 closed: Operator Tools stay in the Analysts repository (package `finn`). O2, O3, O4 were accepted on 2026-12-06.
+
+
 **Authority:** `/Users/<user>/FinnancialDaemon/design.md` v2.0, section 5.3 W13 and W1, 5.4 (IF-W1, IF-W6, IF-W10, IF-W17, IF-W19), 5.5 (WR2, WR8 to WR12), 5.6 items 4, 5, 9, section 6 (IF-B4 to IF-B7 and the disclosure table), D17, D37, D41. This document adds detail and changes nothing in the blueprint. If anything here seems to contradict `design.md`, `design.md` wins and the conflict is reported to the owner.
 **Status:** v0.1, 2026-12-04. Design only; **nothing is built or run**. **(proposed)** marks this document's choice where the blueprint is silent; **(owner)** marks something only the user sets. **Tests first** (section 8). Routes are those of `docs/proxy.md` v0.3.
 

@@ -1,5 +1,8 @@
 # Workstation components W1-W13: spec check against the real repos
 
+> **v2.1 amendment (2026-12-07, `design.md` v2.1).** W8 Predictor is retired (moved to the Server as S14). The baselines in `Registrar/src/predictor` move to the new `Predictor` repository.
+
+
 **Authority:** design.md v2.0 5.2, 5.3, 5.4, 5.5, 5.6. **v2.0 amendment (Annex A, 2026-12-04):** W2 Analyst, W3 Counsel and W4 Toolkit are retired from the Workstation (their code moves under the Desk, S12); W13 Operator Tools is new; W5 only wakes the Operator; W7 is the personal instance of the Registrar (`plane=workstation`) and no longer shadow-tracks theses (S13 does); W9 gains the fit check and sizer. The code reading below is of 2026-12-02 (v1.4 code) and still shows where the code is today; the status words describe the v2.0 target. Method: read-only reading of `Analysts/`, `Registrar/`, `EventHub/`, `Operator/`, `InfraSetup/` on 2026-12-02; nothing was run (no test suite, no daemon, no container). `file:line` cites are under `/Users/<user>/FinnancialDaemon/`. State words: **built** (code and tests exist and match the blueprint), **partial** (exists but differs from or lacks part of the blueprint), **not built**. "Tests first" lists what to write before the work, following RULES G2.
 
 Summary

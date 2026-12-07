@@ -1,5 +1,8 @@
 # Multi-user feeders: a user is a label on tokens
 
+> **v2.1 amendment (2026-12-07, `design.md` v2.1).** A user now has **eight** tokens: the seven of v2.0 plus `<user>.predictor` (`pd_`, scope `read`). `finn user add|list|revoke|rotate|audit` must create and list it. This is an interface change approved by the owner on 2026-12-07 (D44).
+
+
 Status: spec v0.1, 2026-12-02. Not applied to the blueprint. Does not edit `design.md`. Code facts were read on 2026-12-02 in DataFeeder, NewsFeeder, EventHub and Registrar; nothing was run.
 
 **v2.0 amendment (Annex A, 2026-12-04).** `design.md` v2.0 section 4.7 adopts this spec (D20) with these changes; where they differ, the blueprint wins.

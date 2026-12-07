@@ -1,6 +1,13 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-06, evening (section 0a is the newest; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-07 (section 00 is the newest; then section 0a; then 0b; the rest is older history).
+
+## 00. BLUEPRINT v2.1 CUT (2026-12-07) — newest
+- `design.md` is **v2.1** (canonical and mirror identical, sha256 `5602efd8dccc3b98adddab858031dbbe95ffb7a8935471ab6e547f88eee9e83b`); v2.0 archived at `archive/design_v2.0.md`. Owner authorised the cut and merge without review. **No decision is open** in the blueprint (D33 Server, D34 step 2, D42 to D47 added). Unset owner numbers remain the owner's.
+- **New standing rule R13:** no interface change without the owner's approval (memory `feedback-no-interface-change-without-approval`). Use component names, not W/S codes, when talking to the owner.
+- **What changed:** install modes A/B/C and one prefix (`design.md` 4.10, 4.14); names `finndaemon`; Predictor is Server component S14 (port 8708, `docs/server/predictor.md` draft); Desk hosts (api, claude, agy, opencode, hermes); Registrar-Hub rules as a new labeller rule version; Operator Tools stay in the Analysts repo; Blueprints licence GPL v3 + CC BY-SA 4.0.
+- **Built nothing.** Code repos still follow v2.0 names and layout. Next work, each interface change approved first (R13): InfraSetup modes and rename; Predictor repo; Desk host adapters; Hub rule version; Proxy v0.4 (seven services); `finn user` eight tokens.
+- Older sections below are history; where they say `findaemon`, `/opt/findaemon`, W8 or "open: D33, D34", v2.1 supersedes.
 
 ## 0. STANDING ORDERS FROM THE OWNER (2026-12-04)
 - **Follow blueprint v2.0 as written** (`design.md`, frozen). Do not propose reordering or trimming the build (memory `feedback-follow-v2-design`).
