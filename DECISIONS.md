@@ -139,3 +139,13 @@ The Desk may run the Analyst and Counsel roles in either of two ways, chosen in 
 - Operator Tools stay in the Analysts repository: "Stay in the Analysts repo (Recommended)".
 - Authority given: the agent may cut and merge `design.md` v2.1 and push Blueprints `main` without review; v2.0 archived at `archive/design_v2.0.md`.
 - License: GPL v3 (`LICENSE`) for code and CC BY-SA 4.0 (`LICENSE-DOCS`) for docs.
+
+## 2026-12-07 interview after the autonomous build session (owner chose every recommended option; answers recorded as approved interfaces under R13)
+- **Desk hosts:** approved settings `analyst_host`, `counsel_host`, `host.<role>.endpoint|command|workdir|time_limit_seconds|credential_file|credential_env|model`, `feeder_url.<DataFeeder|NewsFeeder|Screener|Registrar-Hub>`, and column `run.hosts` (jsonb) in the Desk's own `run` table. Unset = refuse and name the key.
+- **Desk cost caps:** price settings `price_in_per_mtok.<vendor>`, `price_out_per_mtok.<vendor>` (owner's numbers, unset by default); caps stay in cost.
+- **`unmetered_ok` removed:** a host that cannot report usage is refused for real runs (fixes the conflict inside `docs/server/desk.md`, line 108 vs 203).
+- **Subscription login:** `credential_env` read from a mode-600 file under `etc/secrets/desk/`, passed only to the agent child.
+- **Predictor:** `predictor config set|unset|show` with history; keys `min_sample_size`, `hub.url`, `hub.token_file`, `screener.url`, `screener.token_file`, `evaluation.train_months|test_months|step_months`, `holdout.start|end`, `http.timeout_s`; `score` = share of closed filled outcomes with excess return above zero (baseline); anchor = Hub `received_at` (additive field on the Hub's thesis summary); `rule_v0` stays inert; rate limit and lockout are owner settings, no default, unset = off.
+- **Registrar-Hub:** token CLI aligned with the feeders (`--ttl` required with no default, `--file`, `rotate`, `audit`); `origin` accepts only `system|user` (no aliases); tracking rule `hub-shadow-1` stays as built (fill at or below the stop exits at the fill price; fill-session MAE does not use the day's low).
+- **Install:** `etc/` mode 751; the Desk intake gets its own folder `etc/secrets/desk-intake/` (710, `finndaemon`) read through `DESK_PG_DSN_INTAKE`; `etc/secrets/desk/` stays 700 for the run job; Server Operator folder `etc/secrets/sysop` (700) and log `var/log/operator`; mode C one code checkout under the Server prefix; `setup.sh upgrade|rollback`; mode-less `--yes` runs the old install for one release. design.md 4.10 needs the matching text fix in the next blueprint revision (not edited now).
+- **Names:** Proxy route IDs PD1 to PD4; Operator tools `predictor_scores|score|models` with an advisory `label`; no `finn scores` command.
