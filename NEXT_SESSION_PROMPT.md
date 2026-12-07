@@ -1,24 +1,25 @@
-Read /Users/<user>/FinnancialDaemon/Blueprints/CONTINUE_HERE.md (sections 0a, 0b and 0c first), then docs/server/radar-to-screener.md, then memory files feedback-follow-v2-design and priority-three-objectives.
+Read /Users/<user>/FinnancialDaemon/Blueprints/CONTINUE_HERE.md (section 00 first), then `design.md` v2.1 (never edit it), `RULES.md`, `DECISIONS.md` (last three sections), and memory files `feedback-no-interface-change-without-approval`, `feedback-follow-v2-design`, `infrasetup-install-modes`, `priority-three-objectives`.
 
-Standing orders: follow blueprint v2.0 as written (design.md frozen, never edit either copy); feature branches, tests first; push branches only, never merge; you may touch this machine's live install but back up first and say what you touched; never invent my numbers; English, short, say what was not verified; use subagents.
+**Mode: autonomous. The owner closed the Blueprints on 2026-12-07 (v2.1) and asked you to continue without them.** English, short, component names (not W/S codes), say what was not verified.
 
-State: everything is built on local branches, none merged (CONTINUE_HERE 0b has heads, tests, not built, not verified). Screener, Desk and Proxy have no git remote: ask me for them in the interview.
+**What you may do alone**
+- Build to the blueprint as written, on feature branches, tests first, commit locally, **push branches only, never merge component repos**. The interfaces written in `design.md` v2.1 (including `setup.sh --mode`, S14 Predictor routes, IF-S31..34, IF-B8, `pd_` token, `/predictor`, the `finndaemon` rename, the prefix layout and the three users) are already approved.
+- Update docs under `Blueprints/docs/` to match decisions already taken; commit and push Blueprints `main` for docs-only changes. Never edit `design.md`: a further revision needs the owner.
+- Run tests, and use throwaway Postgres (recipe in `CONTINUE_HERE.md` 0b). Back up before touching anything live on this machine and say what you touched.
 
-STEP 0 (UPDATE 2026-12-06 evening: the interview was done; answers are in DECISIONS.md. Do not repeat it. Ask only about items still unset, listed in CONTINUE_HERE 0a. Original text follows.) (do this first, I am asleep when the session may start; I will answer when I wake): INTERVIEW ME.
-- Collect every open owner decision and every unset owner number from CONTINUE_HERE 0b, from docs/server/radar-to-screener.md (last section), and from the "Open" and "O-items" lists at the end of desk.md, registrar-hub.md, operator-tools.md, proxy.md, screener.md section 13.
-- Ask with AskUserQuestion, 3-4 questions per round, grouped by component (Screener, Desk, Hub, Proxy, W13/Operator, InfraSetup/S11, Radar port). Each question stands alone, offers 2-4 options with your recommendation first, and says in one line what it blocks. For a number I must give, offer "I will give it" plus sensible ranges only as labelled examples, never as defaults.
-- Record every answer verbatim as you go in Blueprints/DECISIONS.md under a dated heading "2026-12-0x interview" (create the section; do not edit design.md). If I answer "later" or "you decide", write that, do not guess a number.
-- Do not start building until the interview is complete, except steps that need no decision. Then apply what I gave with the real CLIs (`screener config set`, `registrar --plane hub settings set` with the owner DSN, `desk settings set`, `proxy.toml`), commit decisions, push the branch.
-- Also ask: git remote URLs for Screener, Desk, Proxy; whether to apply the Operator render now; which LLM host and credential for the Desk (or "later"); whether I can provide a DataFeeder read token for port 8703.
-- Priority topics to cover: (a) radar port: which snapshot keys to add (excess_20/60 vs benchmark, SMA200, 52-week and drawdown, move_3d_atr, confirmed-earnings rule), ATR definition (Wilder 14 vs mean 15), market-cap source, earnings styles as filter sets or a score block, sector job and scoreboard statistics wanted or not; (b) the unset numbers: Validator profile, Desk settings/caps/retention, gate numbers/confidence/seed/resamples/min_sample_size/max_filing_lag_sessions, Proxy limits and timeouts, Screener lockout and requests.* limits, portfolio rules; (c) the proposals awaiting a yes/no (outbox_done deviation, strategy field, /v1/theses listing, relay role, S11 default install, Desk DB bootstrap, Desk network, h11, certificate source, doctor exit codes, coverage semantics, drops.run_id FK, and the rest listed in CONTINUE_HERE 0b).
+**Stop and ask the owner (AskUserQuestion, format as before) when**
+1. any interface would change beyond what `design.md` v2.1 says (R13: show exact before and after);
+2. a number is needed that the owner has not typed: Validator profile, Desk budgets, quotas and retention, gate statistics and criteria, Proxy limits, Screener lockout and `requests.*`, portfolio rules, ETF plan keys, `min_sample_size`;
+3. you need a real credential, token, host, or to act on a real Linux server or the owner's live installs (Operator render stays held);
+4. a blueprint conflict appears (stop and report; do not work around it).
 
-Then, in order, as far as my answers allow:
-1. Apply my numbers and decisions; implement the approved radar items in Screener tests-first (golden fixtures listed in radar-to-screener.md).
-2. Apply the Operator render (`Analysts/deploy/render_operator.sh`) to the live Operator folder after a backup, if I said yes.
-3. Desk real LLM host adapter, once I picked the host and credential.
-4. LONG_TERM ETF plan (Desk O3), once I answered the key set.
-5. Integration against the real DataFeeder (port 8703; 8701 is NewsFeeder) with a read token I provide: Screener run/grade/drop, Hub tracking, Desk evidence reader. Register EventHub kinds first.
-6. Linux (Ubuntu) install with `setup.sh --include ...` and the verify stage; nothing has run on a host yet.
-7. Server Operator S11 remainder (`sysop-exec|approve|deny|pending`, budget metering, other hosts) and the runbook S10.
-8. Update CONTINUE_HERE and this prompt, commit, push branches.
-Stop and report when a task finishes or is blocked on a decision of mine; if I have not answered the interview, wait for me rather than guessing.
+**Work order (stop at the first blocker, then do the next unblocked item)**
+1. **InfraSetup (`build-services`)**: `setup.sh --mode A|B|C` (alias `--profile`), the single-prefix layout, three users, `systemctl link` units, `etc/secrets` modes, `--backup-dir` refused inside the prefix, the printed old-home migration plan, rename to `finndaemon` with a `findaemon` wrapper, Predictor `--include predictor`, Desk DB role script. Offline tests (stub host), then macOS launchd paths. Nothing runs on a host.
+2. **Predictor (new repo `Predictor`, port 8708)**: scaffold like the Screener, move the baselines out of `Registrar/src/predictor`, tests first per `docs/server/predictor.md`; refuse below the owner's minimum sample size. Create the repo locally; ask for the GitHub remote.
+3. **Registrar-Hub (`build-hub`)**: the new labeller rule version behind unchanged interfaces, with its own golden tests; `origin` system|user mapping; evidence note plus references.
+4. **Desk (`build-desk`)**: host adapters `api`, `claude`, `agy`, `opencode`, `hermes` with usage reporting, the generated allow-list, the working-directory hash in the run record. Real credentials stay blocked.
+5. **Proxy (`build-proxy`)**: seven services (`/predictor`), spec v0.4. **Registrar/`finn user`**: eight tokens.
+6. **Analysts (`build-w13`)**: Operator Tools read scores (IF-B8); the Desk code split stays as designed.
+7. Refresh `rules/components/*` and the component `CLAUDE.md` files for v2.1 (branches in each repo, push branches), update `RULES.md` pending table, `CONTINUE_HERE.md`, this file; commit and push Blueprints.
+
+Report at the end of each item: what was built, tests (counts), what was not verified, and the next blocker.
