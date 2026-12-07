@@ -8,45 +8,45 @@ Read this first in the next session. Last updated 2026-12-06 (section 0b is curr
 - The owner's numbers (Validator thresholds, Desk budgets and quotas, gate criteria, `max_filing_lag_sessions`, minimum sample size, Proxy limits) are **never invented**: leave them unset and make the code refuse and say what is missing.
 - Reply in English, short, decision-oriented, say what was not verified.
 
-## 0b. LATEST STATE (2026-12-06) — supersedes every older progress note below
-Owner lifted the "no push / no live" limits on 2026-12-05 ("the machine is yours"). Earlier decisions: Hub selector is `--plane {registrar,hub}`; PG `release` role keeps its meaning; the Hub is fed only by file-handoff ingest (`docs/server/registrar-hub.md` section 12).
-
-**Built, local branches, NONE merged (heads and tests as checked 2026-12-06):**
+## 0b. LATEST STATE (end of 2026-12-06) — supersedes every older progress note below
+Owner lifted the "no push / no live" limits on 2026-12-05. Decisions: Hub selector `--plane {registrar,hub}`; PG `release` role keeps its meaning; Hub fed only by file-handoff ingest.
 
 | Repo | Branch (head) | Tests | Remote |
 | :--- | :--- | :--- | :--- |
-| Screener | `build-pure-core` (head after `82c90aa`) | 312 with PG, 282 without | none |
-| Registrar | `build-hub` (`da5d5f3`; on `v2-rules`) | 969 with PG, 656 without | origin |
-| InfraSetup | `v2-rules` (`1bf114e`) | offline scripts | origin |
-| Desk | `build-desk` (`0342242`, plus the CLAUDE.md commit) | 149 with PG and the e2e test with Hub ingest | none |
-| Proxy | `build-proxy` (`9ca162c`) | 564 (stdlib, no h11; 42 routes) | none |
-| Analysts | `build-w13` (`3fb8cc2`; on `v2-rules`; code in `src/finn`) | 2199 passed | origin |
+| Screener | `build-pure-core` (`08b8686`) | 333 with PG, 302 without | none |
+| Desk | `build-desk` (`b3a465b`) | 199 with PG + Hub e2e | none |
+| Proxy | `build-proxy` (`9ca162c`) | 564 (stdlib, no h11) | none |
+| Registrar | `build-hub` (`f96c597`) | 987 PG / 661 non-PG | origin |
+| InfraSetup | `build-services` (`01e22ae`) | 10 offline test scripts pass | origin |
+| Analysts | `build-w13` (`253193d`) | 2207 passed, 2 skipped | origin |
+| Blueprints | `docs-2026-12-06` | docs only | origin |
+EventHub, DataFeeder, NewsFeeder, agentic_trading: `main`, untouched. None merged. Head shas move: re-check with `git log -1`.
 
-- **Screener:** adds `doctor`, `tokens rotate|audit`, `runs list`, `ideas show`, `requests list|show|reject`, `coverage`, event `ticker_status`; profile now requires `pipelines.<p>.universe_list` (GAP-19, changes the profile hash); `--allow-reprofile` (GAP-27); TRUNCATE triggers. Detail: `docs/server/screener.md` section 13.
-- **Registrar-Hub:** migrations 0027-0031; week-clustered gate; read API (`serve`, `token`, `gate-snapshot`); outbox + relay; `outbox_done` table instead of delete; `hub_settings` owner keys; owner-DSN `settings set`; review fixes. Detail: `registrar-hub.md` section 12 update.
-- **InfraSetup:** review fixes (calendar validation, waker removed from the server target, OpenCode read-only slots, credential deny). Screener installable with `--include screener`; nothing for Desk, Proxy or Hub.
-- **Desk:** new repo; intake daemon, run job, Validator, bundle outbox, e2e into Hub ingest.
-- **Proxy:** new repo; 42 allow-listed routes; owner numbers unset.
-- **Analysts W13:** Operator content rewritten in `deploy/operator_workspace`; **the live Operator folder is NOT updated**; render with `deploy/render_operator.sh`.
+**Built since the morning:** Screener news filters (NewsFeeder client, `news_unavailable` note), `requests.allowed_types` setting (no enforcement), `runs prune --kind drop --older-than Nd`. Desk `HttpEvidenceSource`, `start|stop|status`, `tokens rotate|audit`, `submissions prune` (refuses while `retention_days` unset). Hub migration 0032 role custody (`registrar_filer` ingest; `registrar_tracker` track, gate-snapshot, relay; reader `registrar_ro`; app loses Hub base tables). Analysts stdio MCP tests. InfraSetup `setup.sh --include hub|desk|proxy|operator`, units, backup, verify, Server Operator S11 minimum (`policy.py`, `bin/server-operator`).
 
-**Not built:** Screener `runs prune`, `requests.allowed_types`, REST coverage route, NewsFeeder filters, `drops.event_id` unfillable. Desk real host adapter, HTTP evidence reader, LONG_TERM ETF plan (O3), `start|stop|status`, tokens rotate/audit. Server Operator S11. `findaemon` entries for hub, desk, proxy. Hub: role-level PG custody, raw-bars reader. Installing any of these on a host.
+**Not built:** Screener REST coverage route (spec undefined), `allowed_types` enforcement (GAP-19), `drops.event_id`. Desk real LLM host adapter, LONG_TERM ETF plan (O3). Hub raw-bars reader (rescaling rule undefined). InfraSetup: Desk DB/role script, `sysop-exec|approve|deny|pending`, budget metering beyond `max_minutes`, non-OpenCode hosts. Runbook S10. Anything installed on a host.
 
-**Not verified:** live smoke on 2026-12-06 ran the Screener and the Hub on a throwaway PostgreSQL with a fake DataFeeder and fake EventHub only. The live DataFeeder is on port **8703** (8701 is NewsFeeder) and was exercised only through health. `drop` untested (Sunday). Nothing ran on a Linux host, nothing ran against real EventHub. Desk, Proxy and W13 never ran against the real services. W13 MCP not tested over real stdio.
+**Not verified:** nothing ran on Linux or against real EventHub. Live DataFeeder is port **8703** (8701 is NewsFeeder), only health was called; no read token yet. `drop` untested. Desk, Proxy, W13 never ran against real services. Analysts `.venv` lacks the `finn` console script (`pip install -e .`). Live Operator folder NOT updated (apply `Analysts/deploy/render_operator.sh` after a backup).
 
-**Needs a git remote (owner):** Screener, Desk, Proxy (no remote; cannot be pushed).
+**Remotes (owner):** Screener, Desk, Proxy have none; cannot be pushed.
 
-**Open owner decisions (proposals in the code or docs, not decided):**
-- Screener: `doctor` exit codes (0 ok, 3 database or DataFeeder unreachable, 1 other); `no_prev_close` reused for a price of zero or less; `requests reject --reason` format (a code: lowercase letters, digits, `_`); `coverage` semantics as built.
-- Desk: cap period mismatch; submissions processed before ideas; DISCARD placeholder; ATR window 15 and dollar-volume window 20.
-- Proxy: whether to allow `h11`; certificate handling; O1 to O4 of `docs/proxy.md`.
-- W13: fit and size proposals; default of `FINN_AGENT_ROLE`; base URL convention.
-- Hub: `strategy` field in the read API; shape of `/v1/theses` listing; EventHub registry keys for `thesis_published` and `thesis_updated`; `outbox_done` instead of `published_at`.
-- Older open: D33, D34, system rejections public, `desk.md` O1 to O5, `registrar-hub.md` O2 to O5, `operator-tools.md`, `containers.md`.
+**Open owner decisions:** S11 default-install vs opt-in; Desk DB bootstrap owner (Desk repo vs InfraSetup); Desk run-job network allow-list; Desk secrets 710/group scheme; journal `-n 200` vs up to 500; Hub/Desk daemons outside systemd; relay runs as `registrar_tracker`; reader = `registrar_ro`; raw-bars rescaling rule. Screener: `allowed_types` source, `drops.run_id` FK (leave vs `ON DELETE SET NULL`), pruning failed runs, `news_unavailable` per candidate vs per run, `doctor` exit codes, `no_prev_close` reuse, reject reason format, coverage semantics. Desk: cap period mismatch, submissions before ideas, DISCARD placeholder, ATR15/dollar-vol20. Proxy: h11, certs, O1-O4. W13: fit/size proposals, `FINN_AGENT_ROLE` default, base URL convention, disclosure wording. Hub: `outbox_done`, `strategy` field, `/v1/theses` listing, EventHub registry keys. Older: D33, D34, `desk.md` O1-O5.
 
-**Owner numbers still unset (never invent):** Screener failed-token lockout; ticker-request limits (PENDING A6); coverage numbers; Validator thresholds; Desk budgets and quotas; `max_filing_lag_sessions`, `calendar_symbol`, `min_sample_size`, `confidence_level`, bootstrap seed and resamples, gate criteria (`gate_min_closed_filled`, `gate_min_span_days`, `gate_min_mean_excess_pct`); Proxy limits (every key of `proxy.toml`).
+**Owner numbers unset (never invent):** Validator profile; Desk settings, caps, retention; gate numbers, confidence, seed, resamples, `min_sample_size`, `max_filing_lag_sessions`; Proxy limits and timeouts; Screener lockout and `requests.*` limits; portfolio rules.
 
-**Next steps:** (1) owner creates git remotes for Screener, Desk, Proxy, then push the branches (never merge unasked); (2) apply the Operator render (`Analysts/deploy/render_operator.sh`) to the live Operator folder after a backup; (3) install on a Linux host and run the real smoke; (4) owner decides the numbers and the open decisions above; (5) remaining unbuilt items; see `NEXT_SESSION_PROMPT.md`.
-**Docs updated 2026-12-06 (branch `docs-2026-12-06`):** `docs/install-profiles.md`, `docs/server/screener.md` (section 13), `docs/server/registrar-hub.md` (section 12 update), this file. `design.md` untouched (both copies).
+**Objective progress (agent estimates, not measured):**
+| Objective | Built offline | Live |
+| :--- | :--- | :--- |
+| 1 suggest | ~55% | 0% |
+| 2 evaluate | ~60% | 0% |
+| 3 grade | ~70% | 0% |
+Blockers: owner numbers; real LLM host adapter and credential; DataFeeder read token; Ubuntu server install; Operator render.
+
+**Running tests** (each repo, Python 3.12 `.venv`): `.venv/bin/pytest`. PG tests skip unless DSNs are set: Screener `SCREENER_TEST_PG_DSN`; Desk `DESK_TEST_PG_DSN` (+ `DESK_TEST_REGISTRAR_ENV` for the Hub e2e); Registrar `REGISTRAR_TEST_{OWNER,APP,RO,PREDICTOR,RELEASE}_DSN` and `REGISTRAR_TEST_HUB_{OWNER,APP,RO,FILER,TRACKER}_DSN` (database `registrar_hub_test`), from `REGISTRAR_TEST_ENV` or `~/.config/registrar/test.env`. InfraSetup: `tests/*.sh`. Analysts: `.venv/bin/pytest`.
+**Throwaway PG recipe** (Homebrew `postgresql@17`; names are your choice, create roles per `Registrar/scripts/create_pg_role.sql`): `initdb -D <scratch>/pgdata -U postgres`; `pg_ctl -D <scratch>/pgdata -o "-k /tmp/fpg -h 127.0.0.1 -p 55432" -l <scratch>/pg.log start` (`mkdir /tmp/fpg` first; keep the socket path short); `createdb -h 127.0.0.1 -p 55432`; DSNs like `postgresql://ROLE:PW@127.0.0.1:55432/DB`; write them to an env file outside the repo (mode 600). Stop with `pg_ctl ... stop`. Never point tests at real data.
+
+**Next steps:** see `NEXT_SESSION_PROMPT.md`.
+**Docs updated 2026-12-06 (branch `docs-2026-12-06`):** `docs/install-profiles.md`, `docs/server/{screener,registrar-hub,desk}.md`, this file. `design.md` untouched (both copies).
 
 ## 1. STATE
 - Blueprint v2.0 adopted; Annex A **docs** done and merged (RULES.md, `docs/proxy.md` v0.3, `docs/server/*` including new `desk.md` and `registrar-hub.md`, `docs/workstation/*` including new `operator-tools.md`, `multiuser.md`, `install-profiles.md`, ticker plan). `design.md` canonical and mirror hashes identical (`7a9960f2bbb7767865be3934bcb2a965462b5149d62d714694adcbf3c185bfb6`).

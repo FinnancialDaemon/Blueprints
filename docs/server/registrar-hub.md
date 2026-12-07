@@ -180,3 +180,13 @@ Down-state (R7): the Hub down does not stop the data path; the Desk's bundles wa
 **Decisions still open (owner):** the `strategy` field of a thesis in the read API; the shape of the `/v1/theses` listing (filters, ordering); the EventHub registry keys for `thesis_published` and `thesis_updated` (the kinds must be registered by the owner before the relay can deliver).
 
 **Not verified (2026-12-06).** The relay and the read API against a real EventHub and DataFeeder; role-level custody still not split into separate PostgreSQL roles; Hub never installed on a host.
+
+### Update 2026-12-06 (late; branch `build-hub`, head `f96c597`; 987 tests with PostgreSQL, 661 without)
+
+**Role custody built (migration 0032).** `registrar_filer` is the role of `ingest`; `registrar_tracker` is the role of `track`, `gate-snapshot` and `relay`; the read API reader stays `registrar_ro`; `registrar_app` no longer has rights on the Hub base tables. Hub tests need `REGISTRAR_TEST_HUB_{OWNER,APP,RO,FILER,TRACKER}_DSN` on a separate database (e.g. `registrar_hub_test`).
+
+**Not built:** the raw-bars reader (raw bars plus `/v1/adjustments`, IF-S26): the rescaling rule is undefined, so the Hub keeps refusing on a re-adjustment.
+
+**Open for the owner (new):** the relay runs as `registrar_tracker`; the read API reader is `registrar_ro`; the raw-bars rescaling rule.
+
+**Not verified:** none of this ran against a real EventHub or DataFeeder, nor on a host.

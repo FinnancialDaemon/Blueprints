@@ -579,9 +579,9 @@ Error vocabulary is fixed (no provider text ever stored): `feeder_unavailable`, 
 
 Build order inside the component, following 4.13 and 12 step 1: (a) profile and settings, (b) snapshot functions, (c) `run` with eod and screen, (d) outbox and event kinds, (e) REST read routes and tokens, (f) `grade`, (g) `drop`, (h) findaemon and unit files, (i) A6 pieces last.
 
-## 13. Build status, 2026-12-06 (local branch `build-pure-core`, head after `82c90aa`, not merged, no remote)
+## 13. Build status, 2026-12-06 (local branch `build-pure-core`, head `08b8686`, not merged, no remote)
 
-312 tests with PostgreSQL, 282 without. Smoke on 2026-12-06 ran the daemon and jobs on a throwaway PostgreSQL with a fake DataFeeder and a fake EventHub. The live DataFeeder (port 8703; 8701 is NewsFeeder) was not exercised beyond health; `drop` was untested (Sunday).
+333 tests with PostgreSQL, 302 without. Smoke on 2026-12-06 ran the daemon and jobs on a throwaway PostgreSQL with a fake DataFeeder and a fake EventHub. The live DataFeeder (port 8703; 8701 is NewsFeeder) was not exercised beyond health; `drop` was untested (Sunday).
 
 **Built beyond section 9 as first drafted:** `doctor`, `tokens rotate|audit`, `runs list`, `ideas show`, `requests list|show|reject`, `coverage` job (owner numbers from settings; refused when unset), event `ticker_status`, TRUNCATE statement triggers on the append-only tables.
 
@@ -595,6 +595,10 @@ Build order inside the component, following 4.13 and 12 step 1: (a) profile and 
 | 27 (second profile on a screened day) | built: `screener run` refuses unless `--allow-reprofile` |
 | 42 (rotation grace) | built: `tokens rotate` grace at most 1 day, lifetime kept |
 
-**Not built:** `runs prune`; `requests.allowed_types` setting; REST coverage route; NewsFeeder-based filters; `drops.event_id` stays unfillable; the failed-token lockout number is unset (owner).
+**Added later on 2026-12-06:** the `requests.allowed_types` setting (stored only, no enforcement); a NewsFeeder client and the news filters in `run`, with a `news_unavailable` note when the feed cannot be read; `runs prune --kind drop --older-than Nd`, which keeps every run still referenced by a drop.
+
+**Not built:** the REST coverage route (the spec does not define it); `allowed_types` enforcement (DataFeeder carries no instrument type, GAP-19); `drops.event_id` stays unfillable; the failed-token lockout number is unset (owner).
+
+**Open for the owner (new):** source for `allowed_types` enforcement; `drops.run_id` FK (leave as is or `ON DELETE SET NULL`); pruning of failed runs; `news_unavailable` per candidate or per run.
 
 **Choices made in code, pending owner confirmation:** `doctor` exit codes (section 9); `no_prev_close` reused for a price of zero or less (no new skip reason); `requests reject --reason` is a code (lowercase letters, digits and `_`, starting with a letter); semantics of `coverage` as built.
