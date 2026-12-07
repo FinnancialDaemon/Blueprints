@@ -64,7 +64,7 @@ The v1.4 "radar" was three things; only the **earnings run-up filter** is an ide
 - Blueprint v2.0 adopted; Annex A **docs** done and merged (RULES.md, `docs/proxy.md` v0.3, `docs/server/*` including new `desk.md` and `registrar-hub.md`, `docs/workstation/*` including new `operator-tools.md`, `multiuser.md`, `install-profiles.md`, ticker plan). `design.md` canonical and mirror hashes identical (`7a9960f2bbb7767865be3934bcb2a965462b5149d62d714694adcbf3c185bfb6`).
 - **Nothing has been built for v2.0.** Code repos still hold v1.4 behaviour.
 - Open owner decisions (do not decide): D33, D34, system rejections public?, plus the O-items at the end of `desk.md`, `registrar-hub.md`, `operator-tools.md`, `containers.md`, `docs/proxy.md`.
-- Branches `annex-a-docs`, `annex-a-proxy`, `annex-a-rules`, `blueprint-v2.0-draft` (merged) and `handoff-continue` (contained in `docs-2026-12-06`) were deleted on 2026-12-07 at the owner's word, locally and on GitHub. Blueprints now has only `main` and `docs-2026-12-06` (not merged).
+- Branches `annex-a-docs`, `annex-a-proxy`, `annex-a-rules`, `blueprint-v2.0-draft` (merged) and `handoff-continue` (contained in `docs-2026-12-06`) were deleted on 2026-12-07 at the owner's word, locally and on GitHub. `docs-2026-12-06` was fast-forward merged into `main` (`71a3b11`) on 2026-12-07 and then deleted; Blueprints now has only `main`.
 
 ## 2. AUTONOMOUS WORK, IN ORDER
 ### Task 1: the component rule files — DONE 2026-12-04 (local commits, NOT pushed, NOT merged)
