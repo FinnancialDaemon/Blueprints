@@ -4,7 +4,7 @@
 
 
 **Authority:** this document specifies the interface of the Proxy (S6) required by `/Users/<user>/FinnancialDaemon/design.md` v2.0, section 4.6 (invariants P1–P11) and section 6 (IF-B1 to IF-B7). It adds detail; it changes nothing in the blueprint. If anything here seems to contradict `design.md`, `design.md` wins and the conflict is reported to the owner.
-**Status:** v0.3, 2026-12-04 (amended for blueprint v2.0, Annex A). Changes from v0.2: six services (adds the Desk and Registrar-Hub), three `POST`s (adds IF-B4 and IF-B7), the coverage rule P10 (list index, `levels` and `sources` refused), the lockout rule P11, new error codes, the Analysts toolkit replaced as a caller by W13/W7/W5/W10. Covers the **interface only** (which calls cross, with what parameters, who makes them). The product, certificates, network exposure and configuration files are listed in section 9.
+**Status:** v0.4, 2026-12-07 (blueprint v2.1). Changes from v0.3: seventh service, the Predictor (`/predictor`, port 8708, token `pd_`, four read-only `GET` routes PD1 to PD4, IF-B8); 46 routes: 43 `GET` and 3 `POST`; seven public health routes. Route IDs PD1 to PD4 follow the existing convention (owner may rename). Changes in v0.3 from v0.2: six services (adds the Desk and Registrar-Hub), three `POST`s (adds IF-B4 and IF-B7), the coverage rule P10 (list index, `levels` and `sources` refused), the lockout rule P11, new error codes, the Analysts toolkit replaced as a caller by W13/W7/W5/W10. Covers the **interface only** (which calls cross, with what parameters, who makes them). The product, certificates, network exposure and configuration files are listed in section 9.
 
 ## 1. How the calls were identified
 
@@ -24,6 +24,7 @@ The Proxy exposes one TLS endpoint, `https://<server>`, and one path prefix per 
 | `/eventhub` | `127.0.0.1:8704` | EventHub (S4, the Server's public hub) | `eventhub-waker` and `eventhub-alerts`, `eh_` |
 | `/desk` | `127.0.0.1:8706` | Desk intake (S12) | `desk`, `ds_` |
 | `/registrar` | `127.0.0.1:8707` | Registrar-Hub (S13) | `registrar`, `rg_` |
+| `/predictor` | `127.0.0.1:8708` | Predictor (S14) | `predictor`, `pd_` |
 
 Example: `GET https://hub.example/datafeeder/v1/bars/NVDA?timeframe=1d&limit=20` reaches DataFeeder as `GET /v1/bars/NVDA?timeframe=1d&limit=20`.
 A Workstation's base URL for a service is therefore `https://<server>/<service>/v1` (Mode R); in Mode L it is `http://127.0.0.1:<port>/v1` and no Proxy is involved.
@@ -31,7 +32,7 @@ The Desk's run job has no listener and the Proxy never reaches it. EventHub's po
 
 ## 3. The interface: calls that cross
 
-42 routes: 39 `GET` and 3 `POST`. Every route requires the caller's own bearer token for that service, except the six `health` routes, which are public. `Parameters` are the query parameters the upstream accepts; the Proxy does not inspect them (except where P10 applies), the service validates them. Route IDs are never reused: a route that left the allow-list keeps its ID in section 5.
+46 routes: 43 `GET` and 3 `POST`. Every route requires the caller's own bearer token for that service, except the seven `health` routes, which are public. `Parameters` are the query parameters the upstream accepts; the Proxy does not inspect them (except where P10 applies), the service validates them. Route IDs are never reused: a route that left the allow-list keeps its ID in section 5.
 
 ### 3.1 DataFeeder (`/datafeeder`), scope `read`, 10 routes
 
@@ -113,6 +114,17 @@ Public theses only. The Hub returns no `submitter` row on any route (IF-B6).
 | RG6 | `GET /v1/stats` | `source`, `horizon`, `since` | W13 | aggregates, always with sample size and interval |
 | RG7 | `GET /v1/gate` | `horizon` | W13, W9 (the `paper only` label, WR11) | the go-live gate report: `open` or `closed`, criteria, sample size, clusters, interval |
 
+### 3.7 Predictor (`/predictor`), scope `read`, 4 `GET` routes (design 4.6 S14, IF-B8)
+
+Advisory scores only; there is no write route and no train or token route on the network.
+
+| # | Route | Parameters | Called by | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| PD1 | `GET /v1/health` (public) | — | all | liveness |
+| PD2 | `GET /v1/scores` | `thesis_id`, `limit`, `after` | Operator Tools | page of advisory scores, each with model version, training window and sample size |
+| PD3 | `GET /v1/scores/{thesis_id}` | — | Operator Tools | the score of one thesis |
+| PD4 | `GET /v1/models` | — | Operator Tools | model summaries |
+
 ## 4. Canonical allow-list
 
 One line per route. A request is forwarded only if its method and its path (after the prefix, with `{...}` matching exactly one path segment) match a line. Anything else is refused. Two lines carry a value rule, written `{list ∈ …}` (P10).
@@ -165,6 +177,11 @@ GET  /registrar/v1/theses/{thesis_id}/events
 GET  /registrar/v1/theses/{thesis_id}/outcome
 GET  /registrar/v1/stats
 GET  /registrar/v1/gate
+
+GET  /predictor/v1/health
+GET  /predictor/v1/scores
+GET  /predictor/v1/scores/{thesis_id}
+GET  /predictor/v1/models
 ```
 
 Note: `GET /datafeeder/v1/bars/{symbol}` and `GET /datafeeder/v1/bars` do not collide: `/bars` has no further segment. A symbol may contain `:` (futures: `ES:FUT:2026-12`, `ES:FUT:front`) or `^`, `.`, `=`; the Proxy must pass percent-encoded (`%3A`) and literal forms through unchanged. Futures need no extra route: they use DF3, DF4 and DF5 with a futures symbol, and DF12 lists the instruments. The upstream's futures errors (409 `front_unresolved`, 404 `not_found`) pass through unchanged. The list name is compared after one round of percent-decoding and must match exactly (case-sensitive); `lists/universe/` or `lists/Universe` are refused.
@@ -238,7 +255,7 @@ Today every Workstation client refuses anything that is not `http://` on loopbac
 | IF-B7 ticker request | SC8, SC9 |
 | P1 only listener, P3 TLS, P4 private network | sections 2 and 9 |
 | P2 six services, one prefix each | section 2 |
-| P5 reads plus three `POST`s | section 4: 39 `GET` and 3 `POST` |
+| P5 reads plus three `POST`s | section 4: 43 `GET` and 3 `POST` |
 | P6 SSE | section 6 rule 4 |
 | P7 service tokens | section 6 rule 1 |
 | P8 no path logs | section 6 rule 6 |

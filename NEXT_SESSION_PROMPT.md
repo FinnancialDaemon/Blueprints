@@ -13,6 +13,8 @@ Read /Users/<user>/FinnancialDaemon/Blueprints/CONTINUE_HERE.md (section 00 firs
 3. you need a real credential, token, host, or to act on a real Linux server or the owner's live installs (Operator render stays held);
 4. a blueprint conflict appears (stop and report; do not work around it).
 
+**State after the 2026-12-07 autonomous session:** items 1 to 6 below were built on branches (see `CONTINUE_HERE.md` section 000 for heads and test counts); item 7 docs done. Start by asking the owner the numbered questions from that session's report (AskUserQuestion), record the answers in `DECISIONS.md`, then: review and merge branches only on the owner's word; build `finn user` (Analysts), the Desk host settings, the Predictor settings command, Registrar cleanup of `src/predictor`, Screener `CLAUDE.md` v2.1. The work order below is kept for reference.
+
 **Work order (stop at the first blocker, then do the next unblocked item)**
 1. **InfraSetup (`build-services`)**: `setup.sh --mode A|B|C` (alias `--profile`), the single-prefix layout, three users, `systemctl link` units, `etc/secrets` modes, `--backup-dir` refused inside the prefix, the printed old-home migration plan, rename to `finndaemon` with a `findaemon` wrapper, Predictor `--include predictor`, Desk DB role script. Offline tests (stub host), then macOS launchd paths. Nothing runs on a host.
 2. **Predictor (new repo `Predictor`, port 8708)**: scaffold like the Screener, move the baselines out of `Registrar/src/predictor`, tests first per `docs/server/predictor.md`; refuse below the owner's minimum sample size. Create the repo locally; ask for the GitHub remote.

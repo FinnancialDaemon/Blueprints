@@ -1,6 +1,6 @@
 # Rules of the Finn system
 
-Index of the rules that govern everything we build. Last updated 2026-12-07, aligned with `design.md` v2.1.
+Index of the rules that govern everything we build. Last updated 2026-12-07 (end of the autonomous build session), aligned with `design.md` v2.1.
 
 **Order of authority**
 1. `design.md` (the Blueprint, v2.1; v2.0 is archived in `archive/design_v2.0.md`). It wins over everything below.
@@ -103,3 +103,5 @@ Done: this file (2026-12-03). Not yet amended, and conflicting with v2.0 where n
 | `docs/proxy.md` | **amended 2026-12-04 (v0.3)**: six services, three `POST`s, P10, P11 |
 | `docs/server/`, `docs/workstation/`, `multiuser.md`, `install-profiles.md`, ticker plan | **amended 2026-12-04**: `desk.md`, `registrar-hub.md` and `operator-tools.md` written; each older document carries a v2.0 amendment block (install-profiles describes unchanged InfraSetup code) |
 | `rules/components/*` | **refreshed 2026-12-04** from the amended files above; refresh again after each merge |
+
+**v2.1 build status (2026-12-07, branches pushed, none merged).** Component `CLAUDE.md` files were amended for v2.1 on: InfraSetup `v2.1-modes`, Registrar `v2.1-hub-rules`, Desk `v2.1-hosts`, Proxy `v2.1-proxy`, Analysts `v2.1-operator-tools`, Predictor `build-predictor` (new). Screener `radar-port` is not yet amended for v2.1. Snapshots in `rules/components/` were refreshed from those working trees (`rules/refresh.sh` now also covers Desk, Proxy, Predictor, Screener); refresh again after each merge.
