@@ -1,6 +1,21 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-07 (section 000 is the newest, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-08 (section 0000 is the newest, then 000, then 00; then section 0a; then 0b; the rest is older history).
+
+## 0000. INTERVIEW OF 2026-12-08 (after the autonomous build session) — newest
+Interview only: **no code changed**, no branch moved, `design.md` untouched. Every answer is in `DECISIONS.md` under "2026-12-08 interview" (owner chose the recommended option each time; two answers added to it, see 1c and 1e). Heads at the end of the interview are unchanged from section 000.
+
+**Decided (all interface items approved under R13):**
+- **macOS / InfraSetup.** Personal Registrar database: same PostgreSQL service, separate database `registrar_personal`, own five roles `registrar_personal_*` (no second cluster). New names approved: `--prefix`, `--calendar NAME=EXPR`, `--include proxy`, `--pg-port`, `--pg-version`, `finndaemon logs`, `etc/postgres.env`. Daemons start by hand only (plists loaded by path, nothing at login). New scripts `bin/finndaemon-server` and `bin/finndaemon-workstation` (`start|stop|status`, plus `check`, `logs`; first line SERVER or WORKSTATION; A installs server, B workstation, C both). `--min-disk-gb N` warns only, no default. Health wait stays 30 s (`FINNDAEMON_WAIT_S`). Desk feeder tokens: you create them with each feeder's CLI; new setting `feeder_token_file.<service>`; documentation to write.
+- **Desk.** Prices must be above zero. `credential_env` deny-list extended. `desk tokens create|rotate` take `--file`, `--ttl` required.
+- **Tokens and `finn user`.** Every service gets `rotate --file` and `audit --user --json`, then `finn user rotate|audit`. `finn user revoke --out DIR` deletes the eight files. User name max 24. Reserved adds predictor, proxy, hub. EventHub file names unchanged. `finn user add` prints the Workstation config block (show the exact lines first). Opt-in `--timeout S`.
+- **Predictor.** Lockout stays per address (document; doctor warns when the Proxy is installed). Leak guard `leak_guard` when a feature day is on or after the outcome `as_of`. Hub outcome `as_of` = closing session, never rewritten (docs plus golden test).
+- **InfraSetup Linux.** `--predictor-train-calendar`, `--predictor-score-calendar`. `var` 751. Off-box command file `etc/secrets/backup/offbox.cmd` (700 folder, 600 file). Mode-less `--yes`: deprecation line in v2.1, refused from v2.2.
+- **Design.** `docs/amendment_v2.2_draft.md` approved as written; `design.md` is edited only in a revision session the owner opens. Workstation jobs by OS timers now (`personal-label`, `personal-track`, `submissions-poll` as `--calendar` names), the W11 daemon with the containers. ETF plan deferred to step 8 (O3 open); the B2 versus `LONG_TERM` contradiction goes to the next revision.
+- **Other.** Merge only after the macOS test passes, in order Registrar, Predictor, Desk, Screener, Analysts, Proxy, InfraSetup (unrelated `main` in Desk, Proxy, Screener: `--allow-unrelated-histories`, keep LICENSE; manifest to `main`). First live run: checklist `docs/first_live_run.md`, on this Mac in mode C. Operator render stays held, later into a new folder.
+
+**Still to show the owner before building:** exact personal role, DSN and database names; the eight config-block lines.
+**Not verified:** nothing ran this session; the assumption that the Proxy shows the Predictor the real client address is unchecked (4a note).
 
 ## 000. AUTONOMOUS BUILD SESSION 2026-12-07 (after the v2.1 cut) — newest
 Builders ran in parallel, tests first, branches pushed, **nothing merged**. I re-ran each suite myself. An independent read-only review by `agy` (diff inlined in the prompt, plan mode) found issues in Desk, Analysts and Proxy; the fixes are in the heads below.
