@@ -1,6 +1,6 @@
 # Rules of the Finn system
 
-Index of the rules that govern everything we build. Last updated 2026-12-07 (end of the autonomous build session), aligned with `design.md` v2.1.
+Index of the rules that govern everything we build. Last updated 2026-12-08 (after the owner interview), aligned with `design.md` v2.1; the v2.2 text fix is approved in `docs/amendment_v2.2_draft.md` and not yet applied.
 
 **Order of authority**
 1. `design.md` (the Blueprint, v2.1; v2.0 is archived in `archive/design_v2.0.md`). It wins over everything below.
@@ -105,3 +105,5 @@ Done: this file (2026-12-03). Not yet amended, and conflicting with v2.0 where n
 | `rules/components/*` | **refreshed 2026-12-04** from the amended files above; refresh again after each merge |
 
 **v2.1 build status (2026-12-07, branches pushed, none merged).** Component `CLAUDE.md` files were amended for v2.1 on: InfraSetup `v2.1-modes`, Registrar `v2.1-hub-rules`, Desk `v2.1-hosts`, Proxy `v2.1-proxy`, Analysts `v2.1-operator-tools`, Predictor `build-predictor` (new). Screener `radar-port` is not yet amended for v2.1. Snapshots in `rules/components/` were refreshed from those working trees (`rules/refresh.sh` now also covers Desk, Proxy, Predictor, Screener); refresh again after each merge.
+
+**Interview of 2026-12-08.** No rule changed. Interface approvals (R13) are recorded in `DECISIONS.md` (token `rotate --file` and `audit --user --json` on every service, `finn user` flags, `finndaemon-server|workstation` scripts, `feeder_token_file.<service>`, `--min-disk-gb`, Predictor calendar flags, `etc/secrets/backup`). Component `CLAUDE.md` files are amended when the build session implements them.
