@@ -1,6 +1,6 @@
 # Draft for blueprint v2.2: text fixes to design.md 4.10 and 4.14 (DRAFT, not applied)
 
-Status: **proposed 2026-12-08 for the owner's approval.** `design.md` is not edited; it changes only in a session the owner opens as a blueprint revision, with a new entry in section 16 (rule A1). Each block is the exact text now in `design.md` v2.1 ("Before") and the exact replacement ("After"). Everything in "After" comes from the code as built on `v2.1-modes` (`deploy/layout.sh`) or from an owner answer recorded in `DECISIONS.md` (2026-12-07 and 2026-12-08); nothing is new policy.
+Status: **APPROVED as written by the owner on 2026-12-08; not yet applied to design.md (that happens only in a blueprint revision session the owner opens).** Proposed the same day. `design.md` is not edited; it changes only in a session the owner opens as a blueprint revision, with a new entry in section 16 (rule A1). Each block is the exact text now in `design.md` v2.1 ("Before") and the exact replacement ("After"). Everything in "After" comes from the code as built on `v2.1-modes` (`deploy/layout.sh`) or from an owner answer recorded in `DECISIONS.md` (2026-12-07 and 2026-12-08); nothing is new policy.
 
 ## Change 1: the prefix shape (4.10, first paragraph)
 
