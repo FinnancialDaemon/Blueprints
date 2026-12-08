@@ -1,6 +1,34 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-08 (section 0000 is the newest, then 000, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-08 (section 00000 is the newest, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+
+## 00000. BUILD SESSION 2026-12-08 (after the interview) — newest
+Mode BUILD, subagents (Sonnet) per repo, tests first; I re-ran every count below myself. **Branches are pushed, nothing merged.** Reviews by `agy` (different vendor): `claude-opus-5-5-high` and `gemini-4-neon-high` reviewed the Desk, Registrar and Predictor diffs; `gemini-4-neon-high` the four feeder diffs and Analysts; both the InfraSetup diff (only Gemini returned). Builders never reviewed their own diff. Findings were verified before fixes.
+
+| Repo | Branch (head) | Tests (verified by me) | Built |
+| :--- | :--- | :--- | :--- |
+| Registrar | `v2.1-hub-rules` (`a5efc84`) | 856 passed, 90 skipped without PG (946 with PG per builder; 935+ with PG by a second runner) | role script prefix (`registrar_personal_*`), Hub `token rotate --file` and `audit --user --json` (matches `U` or `U.*`), closed-outcome `as_of` golden test |
+| Desk | `v2.1-hosts` (`6ae4733`) | 319 passed, 26 PG skipped (342 with PG, second runner) | prices > 0, longer `credential_env` deny-list, `tokens create|rotate --file`, `tokens audit --user --json`, `feeder_token_file.*`, https-unless-loopback for feeder URLs, one transaction per token change, one-line refusal when schema missing. **ETF refusal NOT built** (no plan kind in code) |
+| Predictor | `build-predictor` (`50cf03c`) | 224 passed, 22 PG skipped (242 with PG) | `leak_guard`, doctor lockout warning (signal `FINNDAEMON_PROXY_INSTALLED=1`, not decided), token flags, path hardening |
+| DataFeeder | `v2.1-token-flags` (`a601fe0`) | 892 passed, 305 skipped (1193 with PG) | token `rotate --file`, `audit --user --json`, create inside the transaction |
+| NewsFeeder | `v2.1-token-flags` (`7bec6df`) | 554 passed, 121 skipped (674 with PG) | same |
+| EventHub | `v2.1-token-flags` (`2e84d43`) | 339 passed | same |
+| Screener | `v2.1-token-flags` from `v2.1-rules` (`2accd8f`) | 328 passed, 31 skipped (357 with PG) | same; UTC fix in audit timestamps |
+| Analysts | `v2.1-operator-tools` (`94a93ff`) | 2321 passed, 2 skipped | `finn user`: 24-char names, reserved predictor/proxy/hub, `revoke --out`, `--timeout`, config block (8 info lines), `rotate`, `audit` |
+| InfraSetup | `v2.1-modes` (see `git log`) | 13 scripts, 0 failed (modes 248, deploy 182, finndaemon 80, profiles 61, macos 182, opencode 124, operator 98, profile 39, roles 53, screener 48, services 91, setup 131, stack 186) | personal database in mode C, `finndaemon-server|workstation`, `--min-disk-gb`, Predictor calendars, `etc/secrets/backup`, Workstation job calendars, DEPRECATED `--yes`, physical `--file` paths, docs |
+| InfraSetup `tests/integration/` | same branch | layers 1 and 2: 138+24 passed, 17 xfail (findings); layers 3 and 4: see the integration report | cross-component suite on throwaway daemons (free ports, never 8701-8708), README inside |
+
+**Rule learned:** every service now refuses a `--file` path with `..` or a symlink in any ancestor. `/opt/FinnDaemon` is a symlink: use `/opt/FinnDaemon-<VERSION>/...` in token commands (docs and installer fixed).
+
+**Open owner decisions (found in the build):**
+1. **Personal database cannot be migrated:** `registrar migrate`, the migrations (0021, 0022, 0027, 0028, 0030 to 0032), `RO_ROLE`/`OWNER` and doctor name the plain roles. `registrar_personal` exists as roles only until the Registrar becomes role-name aware (interface decision).
+2. `--ttl` is optional (30 d default) on DataFeeder, NewsFeeder, EventHub and Screener `tokens create`; rule E1 says required. Changing it breaks existing use.
+3. EventHub responses carry no `quality` field (design says every pull-REST response does).
+4. Desk: no CLI installs its schema (only `desk.ddl.install`); token creation needs a measured dry run; ETF "not built" refusal has no place in code.
+5. `personal-track` job runs `registrar track` (v1.4 command) while shadow tracking is the Hub's job.
+6. `finn` user pattern allows a digit start; services require a letter first.
+7. Manifest: `share/stack.manifest` still names `main`/`v2.1-rules` for the four feeders and Screener; they must become `v2.1-token-flags` for the new flags (done at merge time with the rest).
+**Not verified anywhere:** a real host, real providers, a real model, the Linux installer, the macOS installer on a real Mac (owner's step), PG paths of the token transaction hooks beyond the throwaway runs.
 
 ## 0000. INTERVIEW OF 2026-12-08 (after the autonomous build session) — newest
 Interview only: **no code changed**, no branch moved, `design.md` untouched. Every answer is in `DECISIONS.md` under "2026-12-08 interview" (owner chose the recommended option each time; two answers added to it, see 1c and 1e). Heads at the end of the interview are unchanged from section 000.

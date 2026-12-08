@@ -56,6 +56,8 @@ CREATE TABLE gate_snapshot  (horizon text, at timestamptz, state text, report js
 CREATE TABLE outbox         (id bigserial PRIMARY KEY, kind text, payload jsonb, created_at timestamptz, published_at timestamptz);
 ```
 
+**Outcome `as_of`.** A closed outcome's `as_of` is the session day it closed (the exit session; for an unfilled expiry, the last valid entry day) and is never rewritten: later ingests, tracking runs and bar revisions do not touch it. A later change is a new row (D7), never an update. Held by the golden test `tests/registrar/test_hub_outcome_as_of_golden_pg.py` in the Registrar repo (2026-12-08, owner decision 4c).
+
 A thesis's **status is derived from its events**; no status column exists. `visibility='submitter'` rows (everything from a user submission that was not approved) feed only aggregate statistics, **without ticker**, and are returned by **no route**. A system discard and a Counsel rejection are `public` (D, transparency of the track record; owner may change, Annex C item 3). An approved user thesis carries `origin='user'` and **no submitter, no token name, no submission id** anywhere in this database.
 
 ## 5. Ingest (IF-S24, Hub side)
