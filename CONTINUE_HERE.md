@@ -3,19 +3,22 @@
 Read this first in the next session. Last updated 2026-12-07 (section 000 is the newest, then 00; then section 0a; then 0b; the rest is older history).
 
 ## 000. AUTONOMOUS BUILD SESSION 2026-12-07 (after the v2.1 cut) — newest
-Six builders ran in parallel, tests first, branches pushed, **nothing merged**. I re-ran each suite myself. An independent read-only review by `agy` (diff inlined in the prompt, plan mode) found issues in Desk, Analysts and Proxy; the fixes are in the heads below.
+Builders ran in parallel, tests first, branches pushed, **nothing merged**. I re-ran each suite myself. An independent read-only review by `agy` (diff inlined in the prompt, plan mode) found issues in Desk, Analysts and Proxy; the fixes are in the heads below.
 
 | Repo | Branch (head) | Tests (verified by me) | Built |
 | :--- | :--- | :--- | :--- |
-| InfraSetup | `v2.1-modes` (`fcefb24`, from `build-services`) | 11 scripts pass (test_modes 112, deploy 175, finndaemon 80, profiles 61, opencode 124, operator 98, profile 39, screener 48, services 90, setup 131, stack 186) | `setup.sh --mode A/B/C` (alias `--profile`), one prefix, three users, `systemctl link`, launchd plists, `--backup-dir` refused inside prefix, printed old-home plan, upgrade/rollback, `finndaemon` rename with `findaemon` wrapper, `--include predictor`, Desk DB role script |
-| Predictor (NEW) | `build-predictor` (`cb6b3b7`), remote github.com/FinnancialDaemon/Predictor, branch only | 149 passed, 19 PG skipped (168 with PG per builder) | scaffold like Screener, port 8708/8808, `pd_` tokens, GET-only API, REST clients to Hub and Screener, baselines copied from Registrar, refuses below `min_sample_size` (unset) |
-| Registrar | `v2.1-hub-rules` (`388b5af`, from `build-hub`) | 997 passed with PG | `hub-shadow-1` rule version (most of it already existed on `build-hub`), golden test, origin mapping helper (unwired). **`finn user` not built** (lives in Analysts, absent) |
-| Desk | `v2.1-hosts` (`dced5b3`, from `build-desk`) | 209 passed, 26 PG skipped (235 with PG per builder) | adapters api/claude/agy/opencode/hermes, usage metering, allow-list, workdir hash in `run.hosts`; `has_dry_run` now requires a finished run. Real `desk run` still refuses `no_host` until setting names are approved |
-| Proxy | `v2.1-proxy` (`1139538`, from `build-proxy`) | 592 passed, 4 skipped | seventh service `/predictor`, 46 routes (43 GET, 3 POST); `docs/proxy.md` is now v0.4 |
-| Analysts | `v2.1-operator-tools` (`ba07487`, from `build-w13`) | `tests/finn` 219 passed; full suite 2228 passed, 2 skipped per builder | IF-B8: MCP tools `predictor_scores`, `predictor_score`, `predictor_models` (advisory label) |
+| InfraSetup | `v2.1-modes` (`95d9569`) | 11 scripts pass (modes 183, deploy 175, finndaemon 80, profiles 61, opencode 124, operator 98, profile 39, screener 48, services 91, setup 131, stack 186) | modes A/B/C, prefix, three users, units, `--backup-dir`, migration plan, upgrade/rollback, `finndaemon` rename, `--include predictor`, Desk role script, etc 751, `desk-intake` folder; `agy` review fixes |
+| Predictor (NEW) | `build-predictor` (`693bc1c`) | 187 passed, 20 PG skipped | repo on 8708, `pd_` tokens, GET API, `config` command, clients, baseline `score`, rate limit/lockout settings, point-in-time anchor |
+| Registrar | `v2.1-hub-rules` (`e42ae34`) | 916 passed with PG | `hub-shadow-1`, Hub token CLI (`--ttl` required, `--file`, `rotate`, `audit`), `received_at`, old `src/predictor` removed |
+| Desk | `v2.1-hosts` (`1e51d18`) | 236 passed, 26 PG skipped (262 with PG per builder) | five host adapters, host settings, price settings, `unmetered_ok` removed, intake DSN via `DESK_PG_DSN_INTAKE`; `desk run` still stops `no_source` (feeder token-file setting open) |
+| Proxy | `v2.1-proxy` (`1139538`) | 592 passed, 4 skipped | `/predictor` seventh service, 46 routes; `docs/proxy.md` v0.4 |
+| Analysts | `v2.1-operator-tools` (`7dc0cf7`) | `tests/finn` 288 passed; full 2297 passed, 2 skipped (builder and `agy` runner) | IF-B8 score tools; `finn user add|revoke|list` (eight tokens; `rotate`, `audit` not built) |
+| Screener | `v2.1-rules` (`b84f6f2`) | 311 passed, 31 PG skipped | `CLAUDE.md` v2.1 only |
+
+`agy` (Antigravity CLI) was used as independent reviewer and second test runner (plan mode, diff inlined; test runs via a scoped `--settings` allow-rule). Its findings were verified and fixed by the builders.
 
 **Not verified anywhere:** nothing ran on a real host, real DataFeeder, EventHub, Hub, Screener, model or credential. Real CLI usage formats of claude/agy/opencode/hermes unknown. Systemd link, sudoers link, 710/700 permissions, launchd untested. Two debug runs of the InfraSetup builder made GET `/v1/health` calls to the owner's live local daemons (read-only, nothing written); committed tests stub curl.
-**Not done:** Screener `CLAUDE.md` for v2.1; Registrar cleanup of `src/predictor` (delete list in the Predictor report: `src/predictor/`, `tests/predictor/`, layering entry, pyproject entry, predictor migrations/DSN config); `finn user` (eight tokens); Proxy/InfraSetup unit names still partly `findaemon-*` in Proxy `deploy/systemd`; ETF plan horizons.
+**Not done:** Proxy repo still has `findaemon-*` names and the `FINDAEMON_HOME` fallback (InfraSetup ships its own units); `finn user rotate|audit` and `revoke --out` (need owner approval); Desk `feeder_token_file.<service>`; `design.md` 4.10 text for etc 751, `desk-intake`, `sysop`, `var` 751 (next blueprint revision); Predictor docs left in `Registrar/docs`; ETF plan horizons. Owner answers of 2026-12-07 are in `DECISIONS.md`.
 **Questions waiting for the owner** are listed in the session report (also in the builders' reports); none are recorded as decisions in `DECISIONS.md`.
 
 ## 00. BLUEPRINT v2.1 CUT (2026-12-07) — newest
