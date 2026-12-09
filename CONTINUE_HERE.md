@@ -1,6 +1,6 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-08 (section 00000 is the newest, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-08 (section 000000 is the newest, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
 
 ## 000000. DECIDE AND FIX ROUND 2026-12-08 (after the build session) — newest
 Mode DECIDE then FIX, subagents (Sonnet features, Haiku checks), `agy` with Gemini only (`gemini-4-neon-high`; Claude/GPT quota 8% weekly until 2026-12-10; pass the prompt as `-p="..."`, one small diff per call). **All 12 open questions answered** (`DECISIONS.md`, "2026-12-08 decide session", items 1 to 18). Fixes built on the branches, reviewed, **pushed, nothing merged**. `design.md` untouched.
