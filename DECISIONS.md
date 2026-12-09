@@ -187,3 +187,11 @@ The Desk may run the Analyst and Counsel roles in either of two ways, chosen in 
 10. **Manifest and merge order confirmed:** manifest names `v2.1-token-flags` for DataFeeder, NewsFeeder, EventHub, Screener until merge, then `main`. Order: Registrar, Predictor, Desk, Screener, Analysts, Proxy, InfraSetup, DataFeeder, NewsFeeder, EventHub, manifest. Nothing merges before the macOS test passes.
 11. **B2 vs `LONG_TERM`:** B2 is rewritten for v2.2: SWING horizon is three weeks or less; `LONG_TERM` (30/90/180/365 days, ETF first) is a second class, built later. Text edit in the revision session; `design.md` untouched.
 12. Nothing else pending.
+
+## 2026-12-08 decide session, follow-ups (owner answers during the fix round)
+13. **EventHub `quality`:** always `"n/a"` on every pull-REST body (events are not provider market data); SSE frames unchanged.
+14. **Library `ttl`:** `AuthStore.create` requires `ttl` (keyword-only, `None` refused) in DataFeeder, NewsFeeder, EventHub, Screener; no 30-day default anywhere.
+15. **Proxy is mode A only:** no Proxy in mode C; the dead mode-C marker code and the `macos_c.sh --include proxy` path are removed.
+16. **Installer TTL:** new required installer flag `--token-ttl D` (whole days `1d` to `90d`, no default, wizard asks without a preset); passed as `--ttl D` to every `tokens create` the installer runs.
+17. **Gate numbers:** all stay unset ("later"). The old `TUTORIAL.md` line (radar scoreboard needs n >= 30 and a bootstrap interval above zero) is a candidate only, NOT recorded as `min_sample_size`.
+18. **Shutdown request:** "shutdown the system" was read as end of this session's work (no agents left running); the Mac and the live daemons (8701, 8703, 8704) were not touched.

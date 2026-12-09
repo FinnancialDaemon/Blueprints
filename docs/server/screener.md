@@ -39,7 +39,7 @@ Verified conventions the Screener copies (DataFeeder and EventHub):
 | port default from env, else fixed number, else +100 for instance `live` (8704 / 8804, 8703 / 8803, 8701 / 8801) | `EventHub/src/eventhub/cli.py:234`, `DataFeeder/docs/datafeeder_api.md:17`, `NewsFeeder/src/newsfeeder/cli.py:792` |
 | loopback bind only; non-loopback refused without TLS and no TLS option exists | `DataFeeder/docs/datafeeder_api.md:19` |
 | stdlib `ThreadingHTTPServer`, `HubApp.handle(method, path, headers, body, client)` as a testable function | `EventHub/src/eventhub/api.py:1-4, 201-235` |
-| tokens `<prefix>_<id>_<secret>`, SHA-256 of secret stored, scopes per route, max TTL 90 days, default 30, `tokens create\|list\|revoke\|rotate\|audit`, `rotate --grace` at most 1 day, every authenticated call audited as endpoint template + status | `EventHub/src/eventhub/auth.py:29-37, 198-222`, `EventHub/src/eventhub/cli.py:278-293`, `DataFeeder/docs/datafeeder_api.md:340-341` |
+| tokens `<prefix>_<id>_<secret>`, SHA-256 of secret stored, scopes per route, max TTL 90 days, `--ttl` required (no default; decision 2026-12-08), `tokens create\|list\|revoke\|rotate\|audit`, `rotate --grace` at most 1 day, every authenticated call audited as endpoint template + status | `EventHub/src/eventhub/auth.py:29-37, 198-222`, `EventHub/src/eventhub/cli.py:278-293`, `DataFeeder/docs/datafeeder_api.md:340-341` |
 | error body has `code`, `reason`, `rule`, plus `as_of` | `DataFeeder/docs/datafeeder_api.md:314-320`, `EventHub/src/eventhub/api.py:58-59` |
 | unknown query parameter is 422 `unknown_parameter`; request body over 4096 bytes is 413 | `DataFeeder/docs/datafeeder_api.md:52,60-61` |
 | request logging off so headers never reach a log | `EventHub/src/eventhub/api.py:488-489` |
@@ -535,7 +535,7 @@ Politics have no defaults; every command that stores politics prints what it sto
 | `screener grade [--dry-run]`, `screener drop [--dry-run]`, `screener coverage` (PENDING A6) | 7.3, 7.4, 7.5 |
 | `screener profile set FILE \| validate FILE \| use REF \| show [REF] \| list \| example` | `REF` is `name`, `name@version` or a hash prefix. `example` prints a profile labelled "example, not a recommendation", never adopted. `use` appends an activation row and prints name, version, hash. |
 | `screener config set KEY VALUE \| unset KEY \| show` | section 3 keys. `show` never prints a token, only whether a file exists and is mode 600. |
-| `screener tokens create NAME [--scopes read[,request]] [--ttl 30d] [--file PATH] \| list \| revoke NAME \| rotate NAME [--grace 1h] \| audit [--failed]` | the feeders' tool; scope `request` exists only after A6; `rotate` prints the new secret to stdout (redirect it, `InfraSetup/docs/deploy_ubuntu.md:99-105`) |
+| `screener tokens create NAME [--scopes read[,request]] --ttl 30d [--file PATH] \| list \| revoke NAME \| rotate NAME [--grace 1h] \| audit [--failed]` | the feeders' tool; scope `request` exists only after A6; `rotate` prints the new secret to stdout (redirect it, `InfraSetup/docs/deploy_ubuntu.md:99-105`) |
 | `screener runs list [--kind K] [--limit N]`, `screener ideas show ID`, `screener runs prune --kind K --older-than D` | read-mostly conveniences; `prune` refuses unless `--kind drop` |
 | `screener requests list \| show SYM \| reject SYM --reason CODE` (PENDING A6) | owner's queue |
 | `screener outbox status \| drain` | publish backlog |

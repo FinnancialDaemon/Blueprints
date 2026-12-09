@@ -2,6 +2,29 @@
 
 Read this first in the next session. Last updated 2026-12-08 (section 00000 is the newest, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
 
+## 000000. DECIDE AND FIX ROUND 2026-12-08 (after the build session) — newest
+Mode DECIDE then FIX, subagents (Sonnet features, Haiku checks), `agy` with Gemini only (`gemini-4-neon-high`; Claude/GPT quota 8% weekly until 2026-12-10; pass the prompt as `-p="..."`, one small diff per call). **All 12 open questions answered** (`DECISIONS.md`, "2026-12-08 decide session", items 1 to 18). Fixes built on the branches, reviewed, **pushed, nothing merged**. `design.md` untouched.
+
+| Repo | Branch (head) | Tests (re-run by a verification agent, all 0 failed) | What changed |
+| :--- | :--- | :--- | :--- |
+| Registrar | `v2.1-hub-rules` (`7e798c4`) | 907 passed, 93 skipped (PG variants pass on a scratch PG 17) | `role_prefix` (flag `--role-prefix`, env `REGISTRAR_ROLE_PREFIX`, `secrets/db.env`; flag, then env, then file; `pg_` refused) in migrate, doctor and migrations |
+| Desk | `v2.1-hosts` (`3a67232`) | 407 passed, 26 skipped | `desk schema install`, restart line, atomic secret write, shared user-name check (max 24), deny-list (Google keys allowed), missing-role refusal |
+| Predictor | `build-predictor` (`a6cb63a`) | 226 passed, 22 skipped | doctor reads `<prefix>/etc/proxy.installed` (prefix = parent of `FINNDAEMON_HOME`) |
+| Analysts | `v2.1-operator-tools` (`14d7fec`) | 2327 passed, 2 skipped | `finn user` letter-first names; `--ttl` added where tests/docs called `tokens create` |
+| DataFeeder | `v2.1-token-flags` (`17e59f5`) | 895 passed, 307 skipped | `--ttl` required (CLI check before any store opens); library `ttl` required |
+| NewsFeeder | `v2.1-token-flags` (`232d06b`) | 561 passed, 121 skipped | same, plus `deliver` hook (transactional `--file`) |
+| EventHub | `v2.1-token-flags` (`091ae99`) | 345 passed | same, plus `quality: "n/a"` on every pull-REST body (also via `send_error`) |
+| Screener | `v2.1-token-flags` (`38afc64`) | 331 passed, 33 skipped (needs `PYTHONPATH=src` with another venv) | same |
+| Proxy | `v2.1-proxy` (`1139538`) | 592 passed, 4 skipped | unchanged |
+| InfraSetup | `v2.1-modes` (`5736382`) | 13 scripts, 0 failed (deploy 183, finndaemon 80, install_profiles 61, macos 189, modes 252, opencode 124, operator 98, profile 39, roles 53, screener 48, services 91, setup 144, stack 186) | required `--token-ttl D`, marker `etc/proxy.installed` (mode A only; Proxy refused in mode C), manifest `v2.1-token-flags`, installer migrates the personal DB with `--role-prefix registrar_personal_`, wizard EOF abort |
+| Integration (NEW repo) | `v2.1-suite` (`405256a`) | 202 passed, 13 skipped, 0 xfailed | cross-component suite moved here from `InfraSetup/tests/integration` (now a README pointer); sibling repos via `FINND_REPOS` |
+
+**Macos prep done by me:** `finndaemon doctor --mode C --backup-dir ~/FinnBackups` = 20 PASS, 3 WARN (live ports 8701, 8703, 8704 held by the owner's daemons), 0 FAIL; `setup.sh --mode C --dry-run --backup-dir ~/FinnBackups --token-ttl 30d` exits 0, every `tokens create` carries `--ttl 30d`, nothing created; without `--token-ttl` it exits 1. I created an empty `~/FinnBackups`. The real install was NOT run.
+**Lesson:** test_deploy greps output for "claude": run tests from a path without that word (not the scratchpad).
+**Not verified anywhere:** the real install on this Mac; the personal DB migrate and doctor against a real PG through the installer (stubs only; assumes the Registrar finds the owner DSN in `REGISTRAR_HOME/secrets/db.env`); a real host, provider, model, credential; Linux. `agy` did not review DataFeeder, NewsFeeder and Screener diffs (a Sonnet reviewer read them), and the last InfraSetup commit (`5736382`) has no `agy` review.
+**Owner numbers still unset (never invent):** gate stats and rules (`min_sample_size` candidate 30 from the old TUTORIAL, not recorded), Desk budgets and minimum price, Validator profile, Proxy limits, Screener lockout and `requests.*`, portfolio rules, ETF plan keys, `--min-disk-gb`.
+**Next (owner):** run the macOS test (`docs/macos_setup.md`); retake the ETF plan; then merge in the decided order (Registrar, Predictor, Desk, Screener, Analysts, Proxy, InfraSetup, DataFeeder, NewsFeeder, EventHub, manifest to `main`), `docs/first_live_run.md`, the v2.2 revision session.
+
 ## 00000. BUILD SESSION 2026-12-08 (after the interview) — newest
 Mode BUILD, subagents (Sonnet) per repo, tests first; I re-ran every count below myself. **Branches are pushed, nothing merged.** Reviews by `agy` (different vendor): `claude-opus-5-5-high` and `gemini-4-neon-high` reviewed the Desk, Registrar and Predictor diffs; `gemini-4-neon-high` the four feeder diffs and Analysts; both the InfraSetup diff (only Gemini returned). Builders never reviewed their own diff. Findings were verified before fixes.
 
