@@ -1,6 +1,27 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-08 (section 000000 is the newest, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-10 (section 0000000 is the newest, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+
+## 0000000. MACOS PREP, UNINSTALLER AND MERGE (2026-12-09 to 2026-12-10) — newest
+Everything below is merged to `main` and pushed (owner's order, decision 22). Check `git` for the truth.
+
+**Heads on `main` and suites (re-run on merged `main`):** Registrar `2b9fd83` 907/93; Predictor `5be389d` 226/22; Desk `53f3697` 407/26; Screener `c908700` 331/33; Analysts `5a887cc` 2327/2; Proxy `517c874` 592/4; DataFeeder `2c17b3d` 895/307; NewsFeeder `7fa7329` 568/121; EventHub `fea6ce9` 345; InfraSetup `f2dfda1` (14 scripts, 0 failed: deploy 184, finndaemon 80, install_profiles 61, macos 189, modes 252, opencode 124, operator 98, profile 39, roles 53, screener 48, services 91, setup 144, stack 192, uninstall_macos 195); Integration `223836d` 202 passed 13 skipped (203/12 inside the market window) (12 or 13 skips: the price-drop test runs only inside 09:30-16:15 New York).
+
+**What was built this round:** blank `--ttl` is a usage error in the four feeders; NewsFeeder `tokens create/rotate --file` decides the commit outcome by token id after a rollback and propagates Ctrl-C (`154eda1`, `32407f9`); InfraSetup test asserts tightened (`f5b1a32`, `66af87e`); the macOS **uninstaller** with install **receipt** (`f3cfe9f` to `4a5530c`, five review rounds); `pgdemand.sh` keg-only PATH fix (`d203eb9`); `test_deploy` made hermetic (curl stub; it had depended on the owner's live ports); manifest to `main` (`f2dfda1`).
+
+**macOS state on this Mac:** live daemons STOPPED and backed up (`~/FinnBackups/live-20261209-212916`; restart commands in `restart-live.txt`; decision 20). Nothing of the install exists (`/opt/FinnDaemon`, `~/FinnDaemon` absent); the uninstaller dry run says "already gone", exit 0. Homebrew PostgreSQL 17 on 5432 holds the owner's live databases `datafeeder`, `newsfeeder`, `registrar`. Another PostgreSQL on 55432 (`pgdata`, socket `/tmp/fpg`, up for days) is not from this work; leave it.
+
+**The macOS install test, planned (the owner runs it; sudo and the hidden password prompts are the owner's):**
+1. Create a throwaway cluster (owner runs): `PG17_BIN="$(brew --prefix postgresql@17)/bin"; export PATH="$PG17_BIN:$PATH"; mkdir -p -m 700 ~/FinnTestPG/sock; initdb -D ~/FinnTestPG/data -U "$(id -un)" -E UTF8 --auth-local=reject --auth-host=trust; printf 'host all all 127.0.0.1/32 trust\n' > ~/FinnTestPG/data/pg_hba.conf; pg_ctl -D ~/FinnTestPG/data -l ~/FinnTestPG/server.log -o "-p 55433 -c listen_addresses=127.0.0.1 -k $HOME/FinnTestPG/sock" start`. Keep `$PG17_BIN` on `PATH` for every installer, `finndaemon` and uninstaller call. The installer cannot start or stop this cluster.
+2. Dry run, then the real run: `PGPORT=55433 ./setup.sh --mode C --dry-run --backup-dir ~/FinnTestBackups --token-ttl 30d --pg-version 17 --pg-port 55433`, then the same without `--dry-run` and with `--approve-sudo`. `agy` read the code and says the installer's `pgdemand.sh --backend brew` refuses to start a cluster on another port; it recognises a cluster already answering on 55433 (fixed `d203eb9`, stub-tested only).
+3. `finndaemon-server start`, `finndaemon check`, `deploy/smoke_macos.sh --prefix /opt/FinnDaemon`.
+4. Uninstall: `bin/finndaemon-uninstall --backup-dir ~/FinnTestBackups` (dry run), then `--execute`, optionally `--approve-sudo` and `--drop-databases` (receipt-driven). Then stop and delete `~/FinnTestPG`.
+5. Restart the owner's live daemons from `restart-live.txt` only on the owner's word.
+**Hazards found (read-only):** installing against the LIVE cluster would reset the passwords and attributes of existing roles with the installer's names (`datafeeder`, `newsfeeder`, `registrar_owner`, ...) and change ownership of an existing `registrar_hub` database; the receipt cannot undo that. Hence decision 21.
+
+**Review lessons (agy):** about 12 of 13 findings were real, 2 of about 25 on the uninstaller were wrong (it claimed an empty `shasum` manifest passes, but macOS rejects it; and it claimed the Registrar role lists differ from the script, but they match). It trusts the prompt over the diff (two false "missing change" reports came from my prompt); verify every finding; one file or one diff per call; every fix needs a test that fails before. Every round found smaller issues; the last round fixed the final data-loss path (untrusted receipt copied into the backup).
+
+**Not verified:** the real macOS install and uninstall; real `launchctl print` output (the `pid = N` check assumes the stub's indentation); the Postgres backend of the NewsFeeder token fix; the receipt on a real PostgreSQL; Linux; the TOCTOU millisecond between the receipt lookup and the `psql` start (documented); `deploy/backup.sh` word-splits paths with spaces (fails closed).
 
 ## 000000. DECIDE AND FIX ROUND 2026-12-08 (after the build session) — newest
 Mode DECIDE then FIX, subagents (Sonnet features, Haiku checks), `agy` with Gemini only (`gemini-4-neon-high`; Claude/GPT quota 8% weekly until 2026-12-10; pass the prompt as `-p="..."`, one small diff per call). **All 12 open questions answered** (`DECISIONS.md`, "2026-12-08 decide session", items 1 to 18). Fixes built on the branches, reviewed, **pushed, nothing merged**. `design.md` untouched.
