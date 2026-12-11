@@ -54,6 +54,10 @@ Also in that paragraph, after "the `/opt/FinnDaemon` symlink, the journal, and t
 
 > v2.2 (2026-12-xx): text of 4.10 and 4.14 aligned with the built installer (etc 751, secrets 710, `desk-intake`, `sysop`, `backup`, var 751, `postgres.env`, scripts, flags). No interface of a component changes. Owner answers of 2026-12-08 in `DECISIONS.md`.
 
+## Open item for the revision session: more Desk hosts (owner, 2026-12-10)
+
+D45 and 4.6 S12 name the agent CLIs `claude`, `agy`, `opencode`, `hermes`. The owner also wants `codex` and `muse` offered. Not approved text yet: each needs an adapter and a check that it reports token usage (a host that does not is refused for real runs).
+
 ## Not in this draft (separate questions, topic 6b)
 
 The Workstation scheduler (5.2 W11) and the ETF plan horizons are not changed by this text fix.

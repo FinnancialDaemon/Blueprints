@@ -204,3 +204,11 @@ The Desk may run the Analyst and Counsel roles in either of two ways, chosen in 
 22. **Merge ordered.** Owner: "commit, merge branches and push all. I will continue tomorrow in the WSL machine." This is the owner's word to merge, BEFORE the macOS test passed (decision 10 had said nothing merges before it). Done 2026-12-10: all repos merged `--no-ff` to `main`, pushed, feature branches kept. Order deviation: DataFeeder, NewsFeeder, EventHub were merged before InfraSetup (they do not depend on it). Screener and Proxy had an add/add conflict in `README.md` (kept the branch version; main's README was not diffed first).
 23. **Manifest to `main`.** `share/stack.manifest` now names `main` for all nine components (was `v2.1-token-flags`, `v2.1-hub-rules`, `v2.1-hosts`, `build-predictor`, `v2.1-proxy`, `v2.1-operator-tools`). InfraSetup `main` `f2dfda1`.
 24. **Next machine:** the owner continues on the WSL (Linux) machine on 2026-12-10.
+
+## 2026-12-10 installer prompts (owner's words condensed; items 25 to 29 approved "yes, proceed" with docs, commit and merge)
+25. **Daemons and daily job:** all daemons stay down ("Dont start those yet"). The 17:30 job on the Mac is paused (execute bit removed from `~/.analysts/bin/refresh_then_daily.sh`). The uninstaller was run with `--execute`: nothing was installed, nothing removed.
+26. **EODHD key prompt and login report** in the installer (`claude auth status`; `agy` has no status command, reminder only). Built, merged.
+27. **Analyst and Counsel hosts asked by the installer** (A: API with the owner's key; B: agent program found on the machine), macOS mode C first; WSL and server later. Built as `InfraSetup/deploy/deskhosts.sh` (new interface, R13).
+28. **The installer may write a model key** typed at its hidden prompt, at a terminal only (an exception to "never write a model credential from a script"). The key stays out of every backup, the uninstaller's included.
+29. **`codex` and `muse`** as Desk hosts wait for blueprint v2.2: they need a Desk adapter and a design change (D45), and a host must report token usage (not checked for either).
+
