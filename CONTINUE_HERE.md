@@ -7,6 +7,7 @@ InfraSetup `main` `f988691` (branches `v2.1-key-login`, `v2.1-desk-hosts`, both 
 **Not verified:** any real install, any real model or provider, Linux and WSL. Agent command lines are the owner's and their usage output is unchecked against the Desk.
 **State on the Mac:** daemons down, do not start them; the 17:30 job is paused (`chmod +x ~/.analysts/bin/refresh_then_daily.sh` to resume, owner's word only). Daily idea requests had been failing with `401` (`hub_unreadable`) since at least 2026-12-02: NOT diagnosed.
 **Next:** the `401`; WSL first look; macOS install test; the same host questions for WSL (needs local launchers or a Desk install).
+**Local only, deliberately not pushed:** `backup/pre-squash` in EventHub and InfraSetup (4 commits each; old history).
 
 ## 0000000. MACOS PREP, UNINSTALLER AND MERGE (2026-12-09 to 2026-12-10) — newest
 Everything below is merged to `main` and pushed (owner's order, decision 22). Check `git` for the truth.
