@@ -1,6 +1,12 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-10 (section 0000000 is the newest, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-10 (section 00000000 is the newest, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+
+## 00000000. INSTALLER PROMPTS (2026-12-10 evening) — newest
+InfraSetup `main` `f988691` (branches `v2.1-key-login`, `v2.1-desk-hosts`, both merged and pushed): optional EODHD key prompt (DataFeeder and NewsFeeder), `claude`/`agy` login report (WSL and macOS), and on macOS mode C the Analyst/Counsel host questions (`deploy/deskhosts.sh`, re-runnable); the uninstall backup excludes the two model key files. Decisions 25 to 29.
+**Not verified:** any real install, any real model or provider, Linux and WSL. Agent command lines are the owner's and their usage output is unchecked against the Desk.
+**State on the Mac:** daemons down, do not start them; the 17:30 job is paused (`chmod +x ~/.analysts/bin/refresh_then_daily.sh` to resume, owner's word only). Daily idea requests had been failing with `401` (`hub_unreadable`) since at least 2026-12-02: NOT diagnosed.
+**Next:** the `401`; WSL first look; macOS install test; the same host questions for WSL (needs local launchers or a Desk install).
 
 ## 0000000. MACOS PREP, UNINSTALLER AND MERGE (2026-12-09 to 2026-12-10) — newest
 Everything below is merged to `main` and pushed (owner's order, decision 22). Check `git` for the truth.
