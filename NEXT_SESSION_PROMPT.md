@@ -1,6 +1,6 @@
-# Prompt for the next session (updated 2026-12-10 night)
+# Prompt for the next session (updated 2026-12-11)
 
-Read, in this order: `Blueprints/CONTINUE_HERE.md` (section 00000000 first, then 0000000), `DECISIONS.md` (from "2026-12-08 decide session" to "2026-12-10 installer prompts"), `RULES.md`, `docs/amendment_v2.2_draft.md`, `agentic_trading/CONTINUE_HERE.md`, and the memory files `priority-three-objectives`, `feedback-no-interface-change-without-approval`, `feedback-use-subagents-and-agy`, `infrasetup-install-modes`, `design-md-binding`, `daily-schedule-installed`.
+Read, in this order: `Blueprints/CONTINUE_HERE.md` (section 000000000 first, then 00000000, 0000000), `DECISIONS.md` (from "2026-12-08 decide session" to "2026-12-11 macOS install test"), `RULES.md`, `docs/amendment_v2.2_draft.md`, `agentic_trading/CONTINUE_HERE.md`, and the memory files `priority-three-objectives`, `feedback-no-interface-change-without-approval`, `feedback-use-subagents-and-agy`, `infrasetup-install-modes`, `design-md-binding`, `daily-schedule-installed`.
 
 **Priority: the three objectives** (suggest where to put money; evaluate the owner's ticker ideas; record and grade every thesis), before anything else.
 
@@ -11,7 +11,7 @@ Read, in this order: `Blueprints/CONTINUE_HERE.md` (section 00000000 first, then
 **Pending, each only on the owner's word**
 1. **Daily idea requests fail:** `401 the read token was refused` (`hub_unreadable`) on every run in the log from 2026-12-02 to 12-09. Not diagnosed. It blocks objective 1. Start read-only.
 2. **WSL first look:** pull every repository from `main`, run the suites on Linux, then `InfraSetup/WSL_SETUP.md`.
-3. **macOS install test** (owner runs it): CONTINUE_HERE 0000000; the throwaway PostgreSQL on port 55433 is recommended, not confirmed.
+3. **macOS install test** (owner runs it): CONTINUE_HERE 000000000; throwaway PostgreSQL on 55433 (confirmed by the owner); re-run with `--generate-passwords` after the symlink fix.
 4. **Analyst/Counsel host questions on WSL and server installs** (need local launchers or a Desk install).
 5. **ETF plan**; **`docs/first_live_run.md`** (owner numbers and credentials; never supply a value).
 6. **Blueprint v2.2 revision session** (owner opens it), including `codex` and `muse` as Desk hosts.

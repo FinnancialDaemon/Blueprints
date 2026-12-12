@@ -1,8 +1,15 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-10 (section 00000000 is the newest, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-11 (section 000000000 is the newest, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
 
-## 00000000. INSTALLER PROMPTS (2026-12-10 evening) — newest
+## 000000000. MACOS INSTALL TEST AND INSTALLER IMPROVEMENTS (2026-12-11) — newest
+InfraSetup `main` `48ed4e9` (pushed). Decisions 30 to 36 in `DECISIONS.md`. Built, on macOS and Ubuntu/WSL alike: `--generate-passwords`; model menus (`deploy/modelmenu.sh`, `deploy/askmodels.sh`, `share/desk-models.claude`); skip of finished steps (`install.steps`); the macOS `--token-file` symlink fix.
+**Suites (from `cd ~`):** setup 159, macos 213, deploy 192, deskhosts 28, modes 252, stack 192, install_profiles 61, uninstall_macos 196, services 91, roles 53, finndaemon 80, keys 24, opencode 124, operator 98, profile 39, screener 48; all 0 failed. The stack suite caught a bug (fingerprint needed `python3` before it exists on a fresh WSL): now `cksum`, and an empty fingerprint never skips.
+**Not verified:** a complete real install on this Mac with the new flags (the owner's last real run stopped at the symlink bug, before the fix); real `launchctl`; any Linux/WSL host; the mode A `sudo -u` step recording on a real server; no `agy` review.
+**State on the Mac:** throwaway PostgreSQL 17 on 55433 still running (`~/FinnTestPG`); a partial install may exist under `/opt/FinnDaemon-2.1` and `~/FinnDaemon`; backup `~/FinnTestBackups/uninstall-20261211T225056Z`. Live daemons (8701, 8703, 8704) stay down; the 17:30 job stays paused.
+**Next:** the owner re-runs `./setup.sh --mode C --generate-passwords --backup-dir ~/FinnTestBackups --token-ttl 30d --pg-version 17 --pg-port 55433 --approve-sudo` (with `PGPORT=55433` and the PG17 bin on PATH) in their own Terminal, then `finndaemon-server start`, `finndaemon check`, `deploy/smoke_macos.sh --prefix /opt/FinnDaemon`. Then WSL first look; Desk host questions on server installs (v2.2).
+
+## 00000000. INSTALLER PROMPTS (2026-12-10 evening) 
 InfraSetup `main` `f988691` (branches `v2.1-key-login`, `v2.1-desk-hosts`, both merged and pushed): optional EODHD key prompt (DataFeeder and NewsFeeder), `claude`/`agy` login report (WSL and macOS), and on macOS mode C the Analyst/Counsel host questions (`deploy/deskhosts.sh`, re-runnable); the uninstall backup excludes the two model key files. Decisions 25 to 29.
 **Not verified:** any real install, any real model or provider, Linux and WSL. Agent command lines are the owner's and their usage output is unchecked against the Desk.
 **State on the Mac:** daemons down, do not start them; the 17:30 job is paused (`chmod +x ~/.analysts/bin/refresh_then_daily.sh` to resume, owner's word only). Daily idea requests had been failing with `401` (`hub_unreadable`) since at least 2026-12-02: NOT diagnosed.
