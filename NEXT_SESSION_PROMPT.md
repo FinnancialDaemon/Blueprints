@@ -1,6 +1,6 @@
-# Prompt for the next session (updated 2026-12-11)
+# Prompt for the next session (updated 2026-12-12)
 
-Read, in this order: `Blueprints/CONTINUE_HERE.md` (section 000000000 first, then 00000000, 0000000), `DECISIONS.md` (from "2026-12-08 decide session" to "2026-12-11 macOS install test"), `RULES.md`, `docs/amendment_v2.2_draft.md`, `agentic_trading/CONTINUE_HERE.md`, and the memory files `priority-three-objectives`, `feedback-no-interface-change-without-approval`, `feedback-use-subagents-and-agy`, `infrasetup-install-modes`, `design-md-binding`, `daily-schedule-installed`.
+Read, in this order: `Blueprints/CONTINUE_HERE.md` (section 0000000000 first, then 00000000, 0000000), `DECISIONS.md` (from "2026-12-08 decide session" to "2026-12-11 macOS install test", then 37 to 43), `RULES.md`, `docs/amendment_v2.2_draft.md`, `agentic_trading/CONTINUE_HERE.md`, and the memory files `priority-three-objectives`, `feedback-no-interface-change-without-approval`, `feedback-use-subagents-and-agy`, `infrasetup-install-modes`, `design-md-binding`, `daily-schedule-installed`.
 
 **Priority: the three objectives** (suggest where to put money; evaluate the owner's ticker ideas; record and grade every thesis), before anything else.
 
