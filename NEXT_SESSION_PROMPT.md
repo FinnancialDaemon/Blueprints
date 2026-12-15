@@ -1,22 +1,23 @@
-# Prompt for the next session (updated 2026-12-12)
+# Prompt for the next session (updated 2026-12-14)
 
-Read, in this order: `Blueprints/CONTINUE_HERE.md` (section 0000000000 first, then 00000000, 0000000), `DECISIONS.md` (from "2026-12-08 decide session" to "2026-12-11 macOS install test", then 37 to 43), `RULES.md`, `docs/amendment_v2.2_draft.md`, `agentic_trading/CONTINUE_HERE.md`, and the memory files `priority-three-objectives`, `feedback-no-interface-change-without-approval`, `feedback-use-subagents-and-agy`, `infrasetup-install-modes`, `design-md-binding`, `daily-schedule-installed`.
+Read, in this order:
+1. `Blueprints/CONTINUE_HERE.md` (section `00000000000` first, then `0000000000`),
+2. `Blueprints/DECISIONS.md` (decisions `44` to `66`),
+3. `Blueprints/RULES.md`,
+4. `Blueprints/FIXER_SESSION_PROMPT.md`,
+5. `Blueprints/docs/first_live_run.md`.
 
 **Priority: the three objectives** (suggest where to put money; evaluate the owner's ticker ideas; record and grade every thesis), before anything else.
 
-**State (check with `git`, do not trust this text).** Every repository is on `main` and pushed. Newest code: InfraSetup (installer prompts: EODHD key, login report, Analyst/Counsel hosts on macOS mode C). The other heads and suite counts are in CONTINUE_HERE 0000000. InfraSetup suites re-run 2026-12-10, 0 failed. The other repositories' suites were not re-run that day.
+**State (verify with `git` first).** All code repositories on this WSL Ubuntu 24.04 machine (`InfraSetup`, `DataFeeder`, `NewsFeeder`, `EventHub`, `Analysts`, `Registrar`, `Desk`) are on `main` and unmodified (except the pre-existing tracked `InfraSetup/deploy/operator/__pycache__/policy.cpython-312.pyc`, to be untracked in Round 1). `Screener`, `Predictor`, `Proxy`, and `Integration` are not cloned on WSL yet. Every Linux test failure, LLM host compatibility detail, and Linux Mode C gap has been diagnosed read-only, and all owner policy numbers are recorded in `DECISIONS.md` (59–66) and `docs/first_live_run.md` Appendix A.
 
-**On the Mac:** all daemons are down; do not start them without the owner's word. The weekday 17:30 job is paused (execute bit removed from `~/.analysts/bin/refresh_then_daily.sh`), so nothing is tracked or graded while it stays paused. Backup of the old live data: `~/FinnBackups/live-20261209-212916` (restart commands in `restart-live.txt`). Nothing of the new install layout is installed.
+**Next steps, in strict order (stop at every Gate for the owner's word):**
+1. **Round 1 (feature branches -> STOP at Gate 1):** Execute Round 1 of `Blueprints/FIXER_SESSION_PROMPT.md` — verify the 4 daemon-stop tests outside any non-reaping sandbox, teach Linux `pid_alive()` to treat `/proc/<pid>/stat` state `Z` as stopped, fix the non-hermetic Linux tests & `postinstall_help.sh` grep regression, apply the 3 housekeeping fixes (`.pyc` + `.gitignore`, `backup.sh` spaces, `Integration` clock-independent `test_price_drop_event`), clone `Screener`/`Predictor`/`Proxy`/`Integration` on `main`, run every Linux suite to **0 failed**, run cross-vendor OpenCode review (`~/.opencode/bin/opencode` on LLM host models), commit locally on feature branches, and **STOP for owner review**.
+2. **Round 2 (`InfraSetup` feature branch -> STOP at Gate 2, only after Gate 1 approval):** Port full 9-component Mode C parity (`share/stack.manifest`, standard `postgresql-17` on 5432 on-demand + `registrar_personal`, `deploy/deskhosts.sh`, `systemctl --user` with pidfile-supervisor fallback, and Linux `bin/finndaemon-uninstall`) under existing approved flags (no new flags, Rule R13). Run `tests/test_linux_c.sh` + dry run + cross-vendor OpenCode review, commit locally, and **STOP for owner review**.
+3. **Merge & real WSL Mode C install (owner runs `sudo` / interactive steps):** Merge approved branches on the owner's word; install `<LLM_HOST_CA>.crt` (`sudo update-ca-certificates`) and `postgresql-17`; run `./setup.sh --mode C --generate-passwords --backup-dir ~/FinnBackups --token-ttl 30d --min-disk-gb 15 --approve-sudo`.
+4. **First live run (`docs/first_live_run.md`):** Populate DataFeeder `universe`/`priority` lists and Screener swing strategy filter set(s) (adapting `InfraSetup/profiles/owner` with the owner), apply Appendix A numbers (`mistral-large-4` Analyst + `nemotron-3.5-super-vl` Counsel on LLM host), run `desk run --dry-run --sample 3`, then execute the first real suggest -> evaluate -> grade cycle.
+5. **Deferred until after the first live run:** Side-by-side Operator workspace render (`Decision 50`); Blueprint v2.2 revision session (`Decision 47`); `LONG_TERM` ETF plan (`Decision 49`, step 8).
 
-**Pending, each only on the owner's word**
-1. **Daily idea requests fail:** `401 the read token was refused` (`hub_unreadable`) on every run in the log from 2026-12-02 to 12-09. Not diagnosed. It blocks objective 1. Start read-only.
-2. **WSL first look:** pull every repository from `main`, run the suites on Linux, then `InfraSetup/WSL_SETUP.md`.
-3. **macOS install test** (owner runs it): CONTINUE_HERE 000000000; throwaway PostgreSQL on 55433 (confirmed by the owner); re-run with `--generate-passwords` after the symlink fix.
-4. **Analyst/Counsel host questions on WSL and server installs** (need local launchers or a Desk install).
-5. **ETF plan**; **`docs/first_live_run.md`** (owner numbers and credentials; never supply a value).
-6. **Blueprint v2.2 revision session** (owner opens it), including `codex` and `muse` as Desk hosts.
-7. **Small follow-ups:** untrack `InfraSetup/deploy/operator/__pycache__/*.pyc`; `deploy/backup.sh` word-splits paths with spaces; Integration `test_price_drop_event` depends on the New York market window.
+**Standing rules:** Standard questionnaire format for any questions (`Decision 44`: explain each question carefully, brief explanation per option, recommend best option); component names only (never W/S codes); no interface change without approval (`R13`); never edit `design.md` outside a revision session; never invent an owner number; tests first (`Rule G2`); run `InfraSetup` suites with `umask 022`, `env -u FINNDAEMON_HOME -u FINDAEMON_HOME`, from a path without the word `claude`; builder never reviews its own diff (use OpenCode LLM host models from a different vendor and verify every finding); local commits on feature branches only — merge/push only on the owner's word.
 
-**Rules:** no interface change without approval (R13); never edit `design.md` outside a revision session; never invent an owner number; never run the installer or uninstaller for real or touch live data without the owner's word and a backup; run test scripts from a path without the word "claude"; a builder never reviews its own diff; verify every `agy` finding (check quota with `agy -p="/usage"`); merges only on the owner's word. English only, short, component names, say what was not verified.
-
-**Report at the end:** decisions (with the `DECISIONS.md` commit), what was built, tests re-run, what was not verified, the next blocker.
+**Report at each Gate / session end:** decisions (with `DECISIONS.md` commit if any), what was built, exact test counts re-run, independent review summary, what was not verified, and the next Gate/blocker.
