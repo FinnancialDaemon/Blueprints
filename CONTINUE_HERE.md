@@ -1,6 +1,32 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-14 (section 00000000000 is the newest, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-16 (section 00000000001 is the newest, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+
+## 00000000001. 2026-12-16 — Gate 1 done; Round 2 paused for server testing (D68)
+
+Gate 1 merged to `main` and pushed on 2026-12-16: the four daemon-stop fixes
+(zombie-aware `pid_alive` in `wakerd`, Linux `pid_alive()` treating `/proc/<pid>/stat`
+state `Z` as stopped, hermetic `test_install_missing_python_gives_hint`, `postinstall_help.sh`
+grep regression, `.pyc`/`.gitignore` housekeeping) plus the Integration clock-independent
+`test_price_drop_event` fix. All `wsl-linux-fixes` branches merged to `main` and deleted
+locally and on the remote.
+
+**Round 2 (InfraSetup `wsl-mode-c`) is WIP and STOPPED.** Phase A+B are approved
+(commits 8882c26, 0c03d11, 1993c7a) and pushed to `origin/wsl-mode-c`. Phase C
+(linux uninstaller: `bin/finndaemon-uninstall`, `deploy/uninstall_linux.sh`,
+`tests/test_uninstall_linux.sh`) is committed but **unverified** — do NOT merge to
+`main` until Gate 2 is green on a real Linux server. The commit is:
+`wip: linux uninstaller + dispatch (unverified — Gate 2 on real Linux server)`.
+
+**All remaining Gate 2 verification moves to a real Linux server.** Per D68 and
+`docs/owner_prompts_2026-12-16.md` PROMPT 1: component pytest, Integration, the real
+`setup.sh --mode C --dry-run`, Linux shell suites, and `tests/docker_ubuntu24.sh`.
+Subagent context-exhaustion deaths on the WSL sandbox triggered the third-failure
+rule — **no more local test runs** on this sandbox.
+
+**Next steps (owner-run, no subagent execution):**
+1. On a REAL Linux server: run PROMPT 1 in `docs/owner_prompts_2026-12-16.md`.
+2. Then on this WSL machine: run PROMPT 2 in `docs/owner_prompts_2026-12-16.md`.
 
 ## 00000000000. WSL FIRST LOOK, LLM HOST AUDIT, OWNER NUMBERS & FIXER HANDOFF (2026-12-14) — newest
 **Read-only analysis & interviews only: NO code repository modified.** Three owner interviews recorded in `DECISIONS.md` (**decisions 44 to 66**). `Desk` cloned on `main`. New docs in `Blueprints`: `FIXER_SESSION_PROMPT.md` (two-round test-first specification for the fixer AI) and `docs/first_live_run.md` (9-stage Mode C checklist + Appendix A with all chosen owner numbers).
