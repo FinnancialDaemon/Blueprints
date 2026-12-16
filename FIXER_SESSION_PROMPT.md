@@ -63,7 +63,7 @@ Execute ROUND 1 ONLY on feature branches (failing tests first, no interface chan
 3. Write a failing test or assertion proving `test_price_drop_event` runs and passes even when evaluated outside `09:30–16:15 NY` by injecting/freezing a deterministic market-hours clock (never depending on wall-clock time). Run the full `Integration` suite (`FINND_REPOS=/home/<user>/FinnancialDaemon`) — also cloning `Predictor` and `Proxy` on `main` if `Integration` requires all sibling repos present.
 
 ### Gate 1 Stop
-- Run every Python suite (`DataFeeder`, `NewsFeeder`, `EventHub`, `Analysts`, `Registrar`, `Desk`, `Screener`, `Predictor`, `Proxy`, `Integration`) and all 14 Linux `InfraSetup` shell suites. Every suite must show **0 failed**.
+- Run every Python suite (`DataFeeder`, `NewsFeeder`, `EventHub`, `Analysts`, `Registrar`, `Desk`, `Screener`, `Predictor`, `Proxy`, `Integration`) and all 14 Linux `InfraSetup` shell suites, **excluding macOS-emulation suites** (`test_macos.sh`, `test_uninstall_macos.sh`, and any `macos_pg`/brew-stub suites), which run on macOS hosts only. Every suite must show **0 failed**.
 - Run cross-vendor OpenCode review on each branch's `git diff main`.
 - **STOP and report to the owner.** Do not start Round 2 until the owner approves Gate 1.
 

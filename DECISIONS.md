@@ -258,3 +258,17 @@ The Desk may run the Analyst and Counsel roles in either of two ways, chosen in 
 64. **Registrar-Hub late-filing guard, bootstrap stats, and go-live gate:** `calendar_symbol = SPY`, `max_filing_lag_sessions = 1`; `min_sample_size = 30`, `confidence_level = 0.95`, `bootstrap_seed = 42`, `bootstrap_resamples = 10000`; `gate_min_closed_filled = 50`, `gate_min_span_days = 90`, `gate_min_mean_excess_pct = 0.50`.
 65. **Predictor walk-forward & holdout settings:** `min_sample_size = 100`, `evaluation.train_months = 12`, `evaluation.test_months = 3`, `evaluation.step_months = 3`, `holdout.start = 2027-01-01`, `holdout.end = 2027-03-31`, `http.timeout_s = 15`.
 66. **Personal Workstation portfolio rules (`$FINN_HOME/portfolios/main.json`):** `max_risk_per_trade_bp = 100` (1%), `max_position_pct_bp = 1000` (10%), `max_sector_pct_bp = 2500` (25%), `min_risk_reward = "2.0"`, `horizon_class = "SWING"`, `max_horizon_sessions = 15`, `instruments = ["STOCK", "ETF"]`, `quote_stale_after_minutes = 30`, with `$10,000` paper-notional (`currency = "USD"`, `equity = "10000"`, `cash = "10000"`, `max_position_value = "1000"`, `fee_per_order = "1.00"`) while the go-live gate is `paper only`.
+
+## 2026-12-15 owner decision: macOS constraint scope (portability only)
+
+**Owner clarification (verbatim intent):** "Don't break macOS" means changes
+must remain portable and must NOT break the macOS build/code. It does NOT
+mean emulating macOS or running macOS-emulation tests. Do not emulate macOS
+at any level. On Linux/WSL sweeps, run Linux-relevant suites only; macOS
+test suites run only on real macOS.
+
+67. **macOS constraint scope — portability only.** `InfraSetup` shell suites
+   that target macOS (`test_macos.sh`, `test_uninstall_macos.sh`, and any
+   `macos_pg`/brew-stub suites) are excluded from Linux/WSL Gate 1 and Gate 2
+   sweeps; they run on macOS hosts only. "macOS-safe" means portable code,
+   not emulated tests.
