@@ -1,6 +1,21 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-17 (section 00000000004 is the newest, then 00000000003, then 00000000002, then 00000000001, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-17 (section 00000000005 is the newest, then 00000000004, then 00000000003, then 00000000002, then 00000000001, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+
+## 00000000005. 2026-12-17 ~12:00 NY — OWNER OVERRIDE (D69): wsl-mode-c merged into InfraSetup main, LOCAL only, NOT pushed
+
+The owner was shown the recorded Gate 2 hold and explicitly overrode it
+("merge it. now"). `InfraSetup` `main` fast-forwarded `0cc048b` ->
+`wsl-mode-c` @ `bbe2438` (fast-forward, no merge commit; `git branch
+--merged main` now lists `wsl-mode-c`). `origin/main` is still `0cc048b` —
+NOTHING was pushed. The Phase C Linux uninstaller stays UNVERIFIED on a
+real Linux server: PROMPT 1 / Gate 2 is still required before pushing
+`main` or relying on Phase C. No tests were run for the merge (D68: no
+local suite runs on this WSL sandbox). Recorded as decision 69 in
+`DECISIONS.md`. Everything else is as in 00000000004 (EOD cycle still
+scheduled 16:50 NY, log `/tmp/opencode/partA3-2026-12-17.log`). Session
+handoff same day: owner continues on the Mac with Claude — memory note
+`handoff-2026-12-17-wsl-session-ends-claude-takes-over-on-mac`.
 
 ## 00000000004. 2026-12-17 morning — PART A done (check green, drop run in window); EOD cycle scheduled 16:50 NY
 

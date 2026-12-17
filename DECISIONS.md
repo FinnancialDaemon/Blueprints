@@ -272,3 +272,21 @@ test suites run only on real macOS.
    `macos_pg`/brew-stub suites) are excluded from Linux/WSL Gate 1 and Gate 2
    sweeps; they run on macOS hosts only. "macOS-safe" means portable code,
    not emulated tests.
+
+## 2026-12-17 owner decision: wsl-mode-c merged to main by explicit override
+
+69. **`wsl-mode-c` merged into `InfraSetup` `main` — LOCAL ONLY, NOT pushed.**
+   On 2026-12-17 the owner was shown the recorded Gate 2 hold (D68 /
+   CONTINUE_HERE 00000000001/00000000004: "do NOT merge `wsl-mode-c` to
+   `main` until Gate 2 is green on a real Linux server") and explicitly
+   overrode it ("merge it. now"). `InfraSetup` `main` fast-forwarded from
+   `0cc048b` to `wsl-mode-c` @ `bbe2438` (fast-forward, no merge commit).
+   `origin/main` is still `0cc048b` — **nothing was pushed**. The Phase C
+   Linux uninstaller (`bin/finndaemon-uninstall`, `deploy/uninstall_linux.sh`,
+   `tests/test_uninstall_linux.sh`) remains **UNVERIFIED on a real Linux
+   server**: PROMPT 1 / Gate 2 (`Blueprints/docs/owner_prompts_2026-12-16.md`)
+   is still required before pushing `main` or relying on Phase C. No tests
+   were run for this merge (D68 third-failure rule: no local suite runs on
+   this WSL sandbox). Same session: owner handed off — "leave all as it is
+   now, Claude will take charge from now on, continue on the Mac" (memory:
+   `handoff-2026-12-17-wsl-session-ends-claude-takes-over-on-mac`).
