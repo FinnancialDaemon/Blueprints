@@ -1,6 +1,21 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-16 night (section 00000000002 is the newest, then 00000000001, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-17 (section 00000000003 is the newest, then 00000000002, then 00000000001, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+
+## 00000000003. 2026-12-17 — owner authorized push; branches on origin; new prompt written
+
+`NEXT_SESSION_PROMPT_2026-12-17-EOD.md` (untracked) is the next-session
+prompt. The 2026-12-16 night commit/push/prune ran via subagents and was
+verified: InfraSetup origin = main, postgres-timescaledb-setup, wsl-mode-c
+(bbe2438), wsl-backup-find-status (3368504), wsl-mode-c-approve-sudo-roles
+(4471f4e), wsl-mode-c-uninstall-dispatch-tests (c1778c8); Blueprints origin
+= main + docs-2026-12-16-night (b1da469); 31 merged remote branches deleted;
+local `newsfeeder-example-sources` deleted; NO merges to main (Gate 2
+pending). Live pipeline unchanged since 2026-12-16 20:37 NY (check
+9 PASS/0 FAIL/1 SKIP, gate closed n=0, predictor n<100). Today 2026-12-17
+is a trading day: drop window 09:30-16:15 NY, EOD gate 16:45 NY — see the
+prompt's PART A. Memory: `next-session-2026-12-16-live-partA-done`
+(updated with the push state).
 
 ## 00000000002. 2026-12-16 night — live-run PART A done; prompt for next session written
 
