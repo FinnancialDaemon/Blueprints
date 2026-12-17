@@ -1,6 +1,41 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-17 (section 00000000003 is the newest, then 00000000002, then 00000000001, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-17 (section 00000000004 is the newest, then 00000000003, then 00000000002, then 00000000001, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+
+## 00000000004. 2026-12-17 morning — PART A done (check green, drop run in window); EOD cycle scheduled 16:50 NY
+
+`NEXT_SESSION_PROMPT_2026-12-17-EOD.md` executed for the morning session
+(2026-12-17 11:30 NY, Thursday, trading day). Logs:
+`/tmp/opencode/partA-2026-12-17.{sh,log}`.
+- A1: `finndaemon check` 9 PASS / 0 FAIL / 1 SKIP (proxy by design), PG apt
+  cluster on 5432 (`pgdemand.sh status` running) — no FAIL, nothing restarted;
+  screener status: profile owner_swing v1, outbox 0 queued, last screen
+  as_of 2026-12-16.
+- A2: inside 09:30-16:15 NY → `screener drop` ran: 0 new drops over 57
+  symbols (57 skipped), 0 events delivered, exit 0.
+- A3: NOT due at 11:30 NY. The full EOD cycle was scheduled via a setsid
+  wait wrapper (`/tmp/opencode/partA3-wait-2026-12-17.sh`) that starts
+  `/tmp/opencode/partA3-eod-2026-12-17.sh` at 16:50 NY in ONE background
+  shell, log `/tmp/opencode/partA3-2026-12-17.log`: stop data →
+  `datafeeder collect once` → setsid `finndaemon start data` →
+  `screener run` → `desk run --max-candidates 10` → `registrar --plane hub
+  ingest --desk .../var/desk` → `relay --once` (EVENTHUB_URL/TOKEN_FILE) →
+  `track` → `gate-snapshot` → `screener grade` → `predictor train`/`score`
+  (refusal exit 4 correct until n>=100 usable closed records).
+- A4: no code work. Git verified unchanged: InfraSetup origin = main,
+  postgres-timescaledb-setup, wsl-mode-c (bbe2438), wsl-backup-find-status
+  (3368504), wsl-mode-c-approve-sudo-roles (4471f4e),
+  wsl-mode-c-uninstall-dispatch-tests (c1778c8); Blueprints origin = main +
+  docs-2026-12-16-night (65b3d52). NO merges to main; pushed branches await
+  Gate 2 on a real Linux server (PROMPT 1). This section is committed
+  locally on new branch `docs-2026-12-17` — NOT pushed (owner's word).
+- PART B untouched (owner-blocked): PROMPT 1, WR8/finn submit + finn user
+  add, pg_hba scram decision, unset owner politics, merges/v2.2 cut.
+- Memory: `next-session-2026-12-17-morning-partA-done`.
+- Next: after 16:50 NY read `/tmp/opencode/partA3-2026-12-17.log` and verify
+  the cycle (expect screener run for 2026-12-17, desk run, ingest/relay,
+  gate closed n small, predictor refusal exit 4). First 5-session grade
+  horizon of the 2026-12-16 ideas is due ~2026-12-23.
 
 ## 00000000003. 2026-12-17 — owner authorized push; branches on origin; new prompt written
 
