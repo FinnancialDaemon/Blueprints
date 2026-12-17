@@ -1,6 +1,26 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-16 (section 00000000001 is the newest, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-16 night (section 00000000002 is the newest, then 00000000001, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+
+## 00000000002. 2026-12-16 night — live-run PART A done; prompt for next session written
+
+`NEXT_SESSION_PROMPT_2026-12-17.md` (untracked, like its predecessor) is the
+prompt for the next session. Summary: the 2026-12-16 evening live-run PART A
+finished — pipeline healthy (check 9 PASS/0 FAIL/1 SKIP, gate closed n=0,
+predictor refused n<100, all correct), and two LOCAL branches off
+`wsl-mode-c` @ bbe2438 were built tests-first and reviewed (ship), nothing
+pushed: `wsl-mode-c-approve-sudo-roles` @ 4471f4e (linux_c.sh forwards
+--approve-sudo to linux_pg.sh roles; fail-closed otherwise; test_linux_c
+63/0, test_setup 160/0, test_modes 248/0) and
+`wsl-mode-c-uninstall-dispatch-tests` @ c1778c8 (dispatch-path tests for
+bin/finndaemon-uninstall + OS-name message fix; test_uninstall_linux.sh
+44 pass / 21 fail, the 21 pre-existing environmental on this WSL host —
+Gate 2 only per D68). D51 housekeeping verified already on main (7f7cb82,
+Integration dfb0350). New gotcha: `registrar --plane hub relay` without
+`--once` loops forever; `datafeeder collect once` needs the data daemon
+stopped first. PART B (PROMPT 1 on a real Linux server, WR8/finn submit,
+pg_hba scram restore, unset owner politics, merges/pushes, v2.2 cut) stays
+owner-blocked. Memory: `next-session-2026-12-16-live-partA-done`.
 
 ## 00000000001. 2026-12-16 — Gate 1 done; Round 2 paused for server testing (D68)
 
