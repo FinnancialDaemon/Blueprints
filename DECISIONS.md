@@ -290,3 +290,154 @@ test suites run only on real macOS.
    this WSL sandbox). Same session: owner handed off — "leave all as it is
    now, Claude will take charge from now on, continue on the Mac" (memory:
    `handoff-2026-12-17-wsl-session-ends-claude-takes-over-on-mac`).
+
+### 2026-12-20 owner decisions: screener autonomy, ticker fetch, news, schedules
+
+Recorded 2026-12-20 from the owner's explicit requests on the WSL box
+("Screener should not be restricted to work hours or days...", "the feeders
+must get data for my ticker even if it is not in any list", "FIX THE NEWS
+FEEDER. NOW.", "Schedule the job yourself, that should be included in the
+installer"). Blueprint texts (design.md EOD rule, screener.md 7.1) are
+revised in the same pass; code follows.
+
+70. **Screener time policy (amends the EOD rule, design.md 4.6 / screener.md
+    7.1):** `eod.not_before_ny` is no longer a hard gate. `screener run` uses
+    the most recent benchmark-bar day D at any hour and any day of the week;
+    the completeness threshold stays the only close gate. The run prints a
+    warning when D < today ("today has no benchmark bar: weekend/holiday;
+    using most recent day D") and when D == today before `not_before_ny`
+    ("the D bar may be provisional"). `grade` warns the same way; `drop`
+    keeps its profile window and already reports "outside window".
+71. **Ticker requests (A6 follow-up): fetch-only, manual approval.** A
+    scheduled installer-owned job reads `screener requests list` and runs
+    `datafeeder lookup SYM` + `newsfeeder watch add SYM` + `newsfeeder
+    lookup SYM` for pending symbols, then `screener coverage` settles them
+    (`covered` at `requests.min_bars`). No new REST routes: both feeder APIs
+    stay GET-only and the Screener stays REST-only. Adding a covered symbol
+    to a screened list remains the owner's manual act (no auto-add).
+72. **NewsFeeder live config:** contact = the owner's git email
+    (<owner-email>) for NewsFeeder and DataFeeder User-Agent; enable the
+    shipped free source set (SEC EDGAR/press/8-K/litigation, central-bank
+    and agency RSS) plus EODHD news using the existing `eodhd.token`;
+    `watch` = universe symbols + requested tickers.
+73. **Installer default schedules (no longer "owner supplies or none"):**
+    WSL/mode-C cron (system tz America/Mexico_City): screener run
+    `0 18 * * 1-5`, grade `30 18 * * 1-5`, drop `*/30 9-17 * * 1-5`,
+    ticker-fetch `0 * * * *`. Server systemd OnCalendar: run
+    `Mon..Fri 17:30 America/New_York`, grade `Mon..Fri 17:45
+    America/New_York`, drop `Mon..Fri 09:30-16:15/0:30 America/New_York`,
+    ticker-fetch `hourly`. Existing flags still override; entries are
+    tagged `findaemon:*` and visible in `crontab -l` / `systemctl`.
+
+### 2026-12-21 owner decisions: ticker-request limits (A6 numbers) + list-first fetch
+
+70b/71 follow-ups, recorded 2026-12-21. NOT yet applied to the running
+system — the owner said "we wont do the updates and check right now";
+the exact commands are in `NEXT_SESSION_PROMPT_2026-12-21.md`.
+
+74. **A6 request limits (owner's numbers, verbatim):** `requests.per_token_
+    per_day = 10`, `requests.max_pending = 50`, `requests.expiry_days = 7`,
+    `requests.min_bars = 60`. Apply with four `screener config set` calls
+    (one KEY VALUE pair each, optional `--reason`). Until set,
+    `POST /v1/ticker-requests` answers 503 not_configured
+    (`Screener/src/screener/api.py:419-423`) and `screener coverage` refuses
+    (`coverage.py:17`). `requests.allowed_types` stays unset (no default).
+    Applied 2026-12-21 (team run): config set x4 done /
+    list-first check implemented in deploy/ticker_fetch.sh
+75. **List-first fetch for one-ticker requests (new requirement, NOT yet
+    implemented):** before fetching from a source, the fetch path must check
+    whether the ticker is already in some list / already stored: read-only
+    REST first (`GET /v1/lists`, `GET /v1/lists/{name}`, `GET /v1/symbols`
+    for the bars count on DataFeeder; the NewsFeeder lists route). If the
+    symbol is already in a list (or already has >= requests.min_bars bars),
+    do NOT stop the daemons and do NOT call `lookup` — just use the stored
+    data and let `screener coverage` settle it. Only when it is in no list
+    and lacks bars does `deploy/ticker_fetch.sh` do the stop ->
+    `datafeeder lookup SYM` + `watch add` / `newsfeeder watch add` +
+    `lookup SYM` -> start batch (writer lock: one stop/start per run).
+    Candidate place: `InfraSetup/deploy/ticker_fetch.sh` (the
+    `grep -qxF "$sym" "$STATE"` short-circuit exists; extend it with the
+    REST list/symbols check before queueing the fetch).
+    Applied 2026-12-21 (team run): config set x4 done /
+    list-first check implemented in deploy/ticker_fetch.sh
+
+### 2026-12-21 owner approval: Operator-only workflow (R1-R4)
+
+The owner stated his workflow 2026-12-21 and approved the proposal
+same day ("proceed. Do it now."):
+
+76. **Operator is the only interface (R1-R4).** Verified no change
+    needed for R1 (owner sees only the `finn` CLI + read-only MCP
+    server), R2 (MCP `datafeeder_quote`, `datafeeder_bars[_batch]`;
+    ETFs work, feeders carry no instrument type, GAP-19) and R4
+    (`finn submit` + `finn submissions poll` / MCP `submission_get`).
+    The R3 gap is closed by this decision: (a) Screener `GET
+    /v1/ideas` gains an optional `status` query filter (`all`
+    default, plus `graded` / `ungraded`) and embeds each idea's
+    newest grade in the summary (additive within /v1, scope `read`);
+    (b) MCP tool `screener_ideas` passes `status` through and
+    includes `grade` in each summary; (c) Registrar-Hub `GET
+    /v1/theses` implements the optional `status`, `ticker`, `since`
+    filters that MCP `theses_list` already sends (today they answer
+    422 unknown_parameter), status values from the thesis lifecycle
+    (published/entered/terminal kinds; discarded and rejected listed
+    publicly per decision 130). Proposal:
+    `docs/proposal_2026-12-21_operator_only_interface.md`.
+
+### 2026-12-21 owner requirement: day trading (recorded verbatim intent)
+
+77. **"I want to include day trading."** Recorded 2026-12-21 as the
+    owner's stated direction. NOT yet a blueprint change: `design.md`
+    is frozen (rule A1) and currently says the opposite — line 26
+    "No intraday trading. The cadence is end-of-day plus intraday
+    drop alerts for the Server's priority list", and line 890 lists
+    "intraday trading" among the out-of-scope items. Adopting day
+    trading therefore needs a blueprint-revision session the owner
+    opens. Open questions to answer there (current state in
+    parentheses): (a) scope — intraday signals only (drop alerts
+    already exist) or full same-session strategies with entries and
+    exits? (b) data — DataFeeder stores only `1d` bars today
+    (`TIMEFRAMES = ("1d",)`; quotes are last-price only), so intraday
+    bars need a new timeframe and a provider path (EODHD intraday?),
+    a new interface; (c) Screener — `horizon_class` is
+    `SWING|LONG_TERM` only (schema CHECK), a same-session horizon
+    changes schema, the profile and grading (GAP-5); (d) grading —
+    same-session close grade vs intraday exit; (e) orders — unchanged:
+    the system never places orders, the owner trades by hand; (f)
+    cost/quota — intraday pulls multiply EODHD API calls. D12 (futures
+    data-only) is unaffected unless the owner says otherwise.
+
+### 2026-12-21 merge: the proposal docs are folded into this file
+
+Owner 2026-12-21: "DECISIONS.md and PROPOSALS.md can be merged, and we
+can deal with the design later." The three proposal documents are
+recorded here as decisions; applying them to `design.md` (frozen, rule
+A1) is deferred to a later blueprint-revision session. The proposal
+files are removed/marked accordingly.
+
+78. **Component self-check behind one status command** (merged from
+    `docs/proposal_2026-12-21_finn_status_component_selfcheck.md`).
+    Every component gets a read-only `doctor` with the Screener's
+    exit-code convention (0 ok, 1 check failed, 2 usage, 3 own
+    database unreachable); DataFeeder, NewsFeeder, EventHub and Desk
+    lack one today (verified 2026-12-21). `finndaemon status` shows
+    each installed service's process row plus its doctor result
+    (already done for Screener/Registrar; extend to all), with an
+    opt-in `--deep` that runs doctors even when the process is down;
+    `finn status` does the same for Workstation components locally
+    and shows Server health read-only over REST (optional per-service
+    `GET /v1/doctor` for Server self-checks on the Workstation).
+    Doctor reports only — never writes, never prints secrets
+    (presence + mode only). Interface names fixed at build time under
+    R13. Design application deferred.
+
+79. **Provider ticker ratings as raw data, shown in the Operator**
+    (merged from `docs/proposal_2026-12-20_operator_ticker_ratings.md`).
+    Collect the provider's analyst ratings (strong buy ... strong
+    sell) per ticker and period as raw stored data and display them in
+    the Operator (W13). New route + new MCP tool; exact names to be
+    fixed in the blueprint revision (R13). Ratings are vendor input,
+    never facts (same tagging as news). Design application deferred.
+
+(The Operator-only workflow R1-R4 is decision 76; day trading is
+decision 77.)
