@@ -4,9 +4,10 @@
   analyst ratings (strong buy ... strong sell) per ticker and period,
   collected as raw data. Requested by the owner 2026-12-20 after the
   WSL check showed no component computes or stores ratings today.
-  Status: PROPOSED. design.md is frozen (rule A1); nothing here is
-  policy until the owner approves it in DECISIONS.md (A5/R13) and a
-  blueprint revision session applies it.
+  Status: MERGED into DECISIONS.md decision 79 on 2026-12-21 (owner:
+  "DECISIONS.md and PROPOSALS.md can be merged, and we can deal with
+  the design later"). design.md application deferred to a later
+  blueprint-revision session (rule A1, R13).
 -->
 
 # Proposal 2026-12-20: provider ticker ratings, raw data, Operator display

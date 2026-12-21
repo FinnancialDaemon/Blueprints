@@ -93,7 +93,7 @@ A profile is a JSON body, `screener profile set FILE` validates it, hashes it an
   "eod": {
     "benchmark": "SPY",                    # must be a member of list `benchmarks`
     "completeness_pct": 95,                # int 1..100, owner's threshold (4.6 "End-of-day rule")
-    "not_before_ny": "17:00",              # HH:MM America/New_York; day D is not evaluated before this on D [GAP-6]
+    "not_before_ny": "17:00",              # HH:MM America/New_York; advisory only (D70): running before it warns, never blocks
     "min_bars": 60                         # symbols with fewer bars up to D are skipped `insufficient_history`
   },
   "snapshot": {                            # parameters named by the closed snapshot keys; v1 accepts only these values [GAP-7]
@@ -324,7 +324,8 @@ run(as_of_override=None):
     D = max(ts in bars)  or exit(3, "no benchmark bars")
     mark every benchmark session date in (last_marked, D) not yet marked as 'missed'   # no ideas, no event; owner may run --as-of D' later
   if eod_marks[D].state == 'closed' and a complete screen run exists for (P, D): exit(0, "already done")
-  if D == today_NY and now_NY < P.eod.not_before_ny: record waiting; exit(3)      # [GAP-6]
+  if D < today_NY: print warning "today has no benchmark bar (weekend/holiday); using most recent day D"   # D70
+  if D == today_NY and now_NY < P.eod.not_before_ny: print warning "bar for D may be provisional"          # D70: advisory, never blocks
   # 2. completeness
   have = 0
   for chunk in chunks(universe, 100):                 # route cap 100 symbols
@@ -495,7 +496,7 @@ coverage():
      elif age(first_requested_on) > settings.requests.expiry_days: state='expired' ; outbox += ticker_status(symbol,'rejected','expired')
 ```
 
-CLI `screener requests list` shows pending symbols with `count`; `screener requests reject SYM --reason CODE` sets `rejected` and queues `ticker_status(symbol, 'rejected', CODE)`. Approval itself is `datafeeder lists add universe SYM`, `newsfeeder lists add universe SYM`, then backfill (`datafeeder collect backfill`, which needs the writer lock: `InfraSetup/docs/deploy_ubuntu.md:278`), done by the owner or by S11 in Setup mode with each command approved (R2/R4: the Screener never calls another component's CLI). Owner politics, all `screener config set`, no defaults: `requests.per_token_per_day`, `requests.max_pending`, `requests.expiry_days`, `requests.min_bars`, `requests.allowed_types` (`stock,etf`). Anonymity: the row keeps `symbol`, `first_requested_on` (a date), `count`; the per-token daily counter lives in process memory. **Residual leak [GAP-14]:** the token audit table records token id + endpoint template + status + time for the POST (`EventHub/src/eventhub/api.py:278-298` pattern), so a new pending symbol can be correlated in time with a token. Recommended mitigation: do not audit `POST /v1/ticker-requests` rows with the token id (audit status only), or accept it explicitly in the A6 answer.
+CLI `screener requests list` shows pending symbols with `count`; `screener requests reject SYM --reason CODE` sets `rejected` and queues `ticker_status(symbol, 'rejected', CODE)`. Approval itself is `datafeeder lists add universe SYM`, `newsfeeder lists add universe SYM`, then backfill (`datafeeder collect backfill`, which needs the writer lock: `InfraSetup/docs/deploy_ubuntu.md:278`), done by the owner or by S11 in Setup mode with each command approved (R2/R4: the Screener never calls another component's CLI). **D71 (2026-12-20): the data fetch is automated, the approval is not.** An installer-scheduled job (InfraSetup `deploy/ticker_fetch.sh`, hourly; D73) reads pending requests via `screener requests list` and runs `datafeeder lookup SYM` plus `newsfeeder watch add SYM` / `newsfeeder lookup SYM` for each, so the symbol's bars and news are stored in the feeder DBs even before any list membership; `screener coverage` then settles the request as soon as the bars exist. Owner politics, all `screener config set`, no defaults: `requests.per_token_per_day`, `requests.max_pending`, `requests.expiry_days`, `requests.min_bars`, `requests.allowed_types` (`stock,etf`). Anonymity: the row keeps `symbol`, `first_requested_on` (a date), `count`; the per-token daily counter lives in process memory. **Residual leak [GAP-14]:** the token audit table records token id + endpoint template + status + time for the POST (`EventHub/src/eventhub/api.py:278-298` pattern), so a new pending symbol can be correlated in time with a token. Recommended mitigation: do not audit `POST /v1/ticker-requests` rows with the token id (audit status only), or accept it explicitly in the A6 answer.
 
 ### 7.6 Publishing and the outbox
 
@@ -580,7 +581,7 @@ Error vocabulary is fixed (no provider text ever stored): `feeder_unavailable`, 
 2. **Allowed-call test**: an AST/grep test that the package opens no database but its own and imports no other component (RULES D1), and that its HTTP client issues only the IF-S6/S7/S8 routes (read: bars, quotes, earnings, lists, symbols, adjustments, news, plus `earnings/calendar` once the blueprint list includes it, GAP-46; write: `POST /v1/events`).
 3. **Profile**: validator accepts the schema, refuses floats, unknown keys, descending levels, benchmark not in `benchmarks`; hash is stable across key order and equals the radar's function on the same JSON; set-twice is idempotent; no profile means jobs exit 4 and write nothing.
 4. **Snapshot functions** against hand-computed fixtures: ATR, EMA seeding, `rel_volume` with a zero mean, `sessions_between` with a holiday, the closed key set (an extra key fails).
-5. **EOD**: benchmark bar present but completeness below threshold waits; threshold exactly met closes (integer arithmetic at the boundary: 95 of 100); `not_before_ny` blocks a provisional bar; `eod_closed` published once across two runs.
+5. **EOD**: benchmark bar present but completeness below threshold waits; threshold exactly met closes (integer arithmetic at the boundary: 95 of 100); `not_before_ny` only warns (D70) and a stale D (weekend/holiday) warns and proceeds; `eod_closed` published once across two runs.
 6. **Point-in-time**: a fake DataFeeder that honours `asof` on `ingest_time`; a revision stored after `T0` does not change the idea; the stored `bars_as_of` re-derives the same snapshot.
 7. **Atomic and honest runs**: a feeder 500 on the last chunk leaves no ideas, no outbox rows and `complete=false`; a 200 with `[]` is a skip, not a failure; the same code path for `grade`.
 8. **Grading**: horizon sessions counted on benchmark bars; LONG_TERM calendar rule; MFE/MAE from highs and lows of the window; excess in Decimal; the split case (base differs, `/v1/adjustments` explains it, and the unexplained case skips); `excess_bp` rounding half-even; a grade never overwritten.
