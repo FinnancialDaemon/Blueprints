@@ -19,13 +19,22 @@ day trading (D77, design conflict, deferred), screener schedule changes.
 | :--- | :--- |
 | Desk daemon | running, pid 637916, `127.0.0.1:8706` listening |
 | PG schema (`desk` db, `desk_owner`) | installed — 7 tables in `public` |
-| `desk settings show` | only 4 `feeder_token_file.*` set; `feeder_url.*`, hosts, budgets all unset |
-| `missing_for_run` | `quota_per_user`, `quota_window_hours`, `analyst_vendor`, `counsel_vendor`, `max_candidates_system`, `max_candidates_submission`, `revision_rounds_max`, `per_call_max_cost`, `per_run_cap` |
+| `desk settings show` | only 4 `feeder_token_file.*` set; `feeder_url.*`,
+  hosts, budgets all unset |
+| `missing_for_run` | `quota_per_user`, `quota_window_hours`,
+  `analyst_vendor`, `counsel_vendor`, `max_candidates_system`,
+  `max_candidates_submission`, `revision_rounds_max`,
+  `per_call_max_cost`, `per_run_cap` |
 | Validator profile | `no active profile` |
 | `submissions_enabled` | not set (false) |
-| `etc/secrets/desk/` | `datafeeder.token`, `newsfeeder.token`, `registrar-hub.token`, `screener.token`, `pg_run.dsn` — **no `analyst.token`/`counsel.token`, no `pg_owner.dsn`** |
+| `etc/secrets/desk/` | 4 feeder tokens + `pg_run.dsn` — **no
+  `analyst.token`/`counsel.token`, no `pg_owner.dsn`** |
 | `etc/secrets/desk-intake/` | `pg_intake.dsn` present |
-| Registrar-Hub gate settings (D64/A.3) | **already applied**: `gate_min_closed_filled=50`, `gate_min_span_days=90`, `gate_min_mean_excess_pct=0.50`, `min_sample_size=30`, `bootstrap_seed=42`, `bootstrap_resamples=10000`, `calendar_symbol=SPY`, `confidence_level=0.95`, `max_filing_lag_sessions=1` |
+| Registrar-Hub gate settings (D64/A.3) | **already applied**: `gate_min_
+  closed_filled=50`, `gate_min_span_days=90`, `gate_min_mean_excess_pct=
+  0.50`, `min_sample_size=30`, `bootstrap_seed=42`,
+  `bootstrap_resamples=10000`, `calendar_symbol=SPY`,
+  `confidence_level=0.95`, `max_filing_lag_sessions=1` |
 | Operator client side (D82) | fixed 2026-12-22: writes are `ask` in `opencode.json`; Operator runs them itself |
 | Operator desk token | `~/.analysts/secrets/desk.token` (`ds_…`, existed pre-reinstall; re-verify after admission) |
 
@@ -57,15 +66,16 @@ From `first_live_run.md` Appendix A.4/A.5 (Decisions 60–62):
 
 ## 3. Step-by-step (each step ends with a verification command)
 
-Variables: `PFX=/opt/FinnDaemon-2.1` (physical), `DK="$PFX/lib/Desk/.venv/bin/desk
---home $PFX/var/desk --instance default"`, `PGPORT=5432`, owner DSN passed
+Variables: `PFX=/opt/FinnDaemon-2.1` (physical),
+`DK="$PFX/lib/Desk/.venv/bin/desk --home $PFX/var/desk --instance default"`,
+`PGPORT=5432`, owner DSN passed
 once per command via env (never stored):
 `DESK_PG_DSN_OWNER="postgresql://desk_owner@127.0.0.1:$PGPORT/desk"`.
 
 - **P1 — Schema (verify only).** `DESK_PG_DSN_OWNER=… $DK schema install`
   (idempotent) → expect "already installed" or ok; verify
-  `psql "$DESK_PG_DSN_OWNER" -tAc "select count(*) from information_schema.tables
-  where table_schema='public'"` → 7.
+  `psql "$DESK_PG_DSN_OWNER" -tAc "select count(*) from
+  information_schema.tables where table_schema='public'"` → 7.
 - **P2 — Validator profile.** Write the A.4 JSON to a scratch file (mode
   600, outside the repo), then `$DK profile set /path/profile.json` →
   `VHASH`; `$DK profile use "$VHASH"`; **verify** `$DK profile show` lists
