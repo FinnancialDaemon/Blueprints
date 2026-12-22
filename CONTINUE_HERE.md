@@ -1,6 +1,88 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-17 (section 00000000005 is the newest, then 00000000004, then 00000000003, then 00000000002, then 00000000001, then 00000000000, then 0000000000, then 000000000, then 00000000, then 0000000, then 000000, then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the rest is older history).
+Read this first in the next session. Last updated 2026-12-22 (section
+00000000006 is the newest, then 00000000005, then 00000000004, then
+00000000003, then 00000000002, then 00000000001, then 00000000000, then
+0000000000, then 000000000, then 00000000, then 0000000, then 000000,
+then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the
+rest is older history).
+
+## 00000000006. 2026-12-22 ~17:25 CST — D83/D84 pending_to_fix plan executed (WP0-WP8); WP7 run `4f10ad33` finishing in background
+
+Executed `docs/fix_plan_pending_2026-12-22.md` end-to-end against
+`/opt/FinnDaemon-2.1` via OpenCode `manager` (`coder`/`tester`/
+`reviewer`/`general`). Full report: `docs/fix_run_2026-12-22.md`.
+**Nothing pushed in any repo.**
+
+### What is DONE and live
+- **D83 & D84 recorded** in `Blueprints/DECISIONS.md` (`main`, local).
+- **WP1 (`localhub.token`):** rotated `op-localhub` into
+  `~/.analysts/secrets/localhub.token` (mode 600, TTL 2027-01-21);
+  restarted local EventHub on `8714` (pid 1353446);
+  `GET :8714/v1/events?limit=1` -> `200`.
+- **WP3 (NewsFeeder coverage):** watch list = **58 symbols** (57
+  `universe` + `QQQ`); **57/57** EODHD `newsfeeder lookup` calls
+  succeeded (`0` failures, 2,298 EODHD news items stored); `COST` news
+  serves `published_at`.
+- **WP4 (`Desk` prompt evidence):** commit `3e20c9d` on local `Desk`
+  `main` (63/63 offline pytest passed, reviewer PASS), pulled into
+  `/opt/FinnDaemon-2.1/lib/Desk`, `desk` restarted (`8706` health 200).
+  Prompts now carry `## Daily bars (frozen this run, oldest first)`
+  (60-row CSV table, plain Decimals, outside untrusted markers) and
+  defanged `published_at` in news; role files no longer claim tools.
+- **WP5 (Desk host timeouts):** `host.analyst.time_limit_seconds=600`
+  and `host.counsel.time_limit_seconds=600` set (`0` timeouts since).
+- **WP6 (Weekly earnings job):** `InfraSetup/deploy/earnings_collect.sh`
+  + `tests/test_earnings_collect.sh` committed (`e63dd01` + `94e9eb7`
+  `--provider nasdaq`) on local `InfraSetup` `main` (tests + reviewer
+  PASS); 5th cron line `# finndaemon:earnings-collect` (`15 6 * * 1`)
+  installed (`crontab -l | grep -c finndaemon:` = `5`).
+- **WP2 (Earnings backfill — BLOCKED EXTERNALLY):** EODHD
+  `/api/calendar/earnings` returned `HTTP 403` (not in EOD-prices tier);
+  D84 switched to `--provider nasdaq` (`api.nasdaq.com` allowed, `eodhd`
+  still sole enabled bars provider), which hit an Akamai CDN tarpit on
+  this network (HTTP/2 `INTERNAL_ERROR`, HTTP/1.1 `ReadTimeout` 0
+  bytes). DataFeeder restarted cleanly via EXIT trap (`8703` health
+  200). Earnings remain `UNKNOWN` (allowed by Validator V9) until an
+  EODHD Calendar add-on or `alphavantage.token` is added.
+- **WP8 (Docs):** `docs/fix_run_2026-12-22.md`, `docs/server/desk.md`,
+  `docs/desk_admission_plan_2026-12-22.md`, `rules/components/
+  Desk.CLAUDE.md`, and untracked `docs/pending_to_fix.md` updated.
+
+### First 3 steps for the next session (takes ~2 minutes)
+1. **Check detached WP7 run `4f10ad33-21c3-4599-8473-6bd7673cc7b7`**
+   (started after `screener run` refreshed `as_of: 2026-12-22`; bundle 1
+   for `HPQ` already filed on draft 0 citing exact bar highs/lows and
+   dated news with 0 V1 errors!):
+   ```bash
+   psql "postgresql://desk_run@127.0.0.1:5432/desk" -c \
+     "SELECT run_id, stop_reason, complete, candidates, filed, published, finished_at FROM run WHERE run_id='4f10ad33-21c3-4599-8473-6bd7673cc7b7';"
+   ls -lt /opt/FinnDaemon-2.1/var/desk/outbox/4f10ad33*
+   ```
+2. **Ingest `4f10ad33` bundles into Registrar-Hub and check theses:**
+   ```bash
+   REGISTRAR_FILER_DSN="postgresql://registrar_filer@127.0.0.1:5432/registrar_hub" \
+     /opt/FinnDaemon-2.1/lib/Registrar/.venv/bin/registrar \
+     --home /opt/FinnDaemon-2.1/var/registrar-hub --plane hub \
+     ingest --desk /opt/FinnDaemon-2.1/var/desk
+   REGISTRAR_TRACKER_DSN="postgresql://registrar_tracker@127.0.0.1:5432/registrar_hub" \
+     EVENTHUB_URL="http://127.0.0.1:8704" \
+     EVENTHUB_TOKEN_FILE="/opt/FinnDaemon-2.1/etc/secrets/registrar-hub/eventhub-publish.token" \
+     /opt/FinnDaemon-2.1/lib/Registrar/.venv/bin/registrar \
+     --home /opt/FinnDaemon-2.1/var/registrar-hub --plane hub relay --once
+   REGISTRAR_TRACKER_DSN="postgresql://registrar_tracker@127.0.0.1:5432/registrar_hub" \
+     /opt/FinnDaemon-2.1/lib/Registrar/.venv/bin/registrar \
+     --home /opt/FinnDaemon-2.1/var/registrar-hub --plane hub gate-snapshot
+   curl -s -H "Authorization: Bearer $(cat ~/.analysts/secrets/registrar.token)" \
+     'http://127.0.0.1:8707/v1/theses?limit=10'
+   ```
+3. **Optional — restore `desk settings check` submission-pool dry-run
+   figure** (supplement dry run `b221807c` had 0 queued submissions, so
+   `settings check` returns `no_dry_run_figures`; live submissions still
+   work as `submissions_enabled=true`): submit 1 covered ticker via
+   `POST :8706/v1/submissions` with `desk.token`, run
+   `DESK_PG_DSN_RUN=... desk run --dry-run --sample 1`, then confirm
+   `DESK_PG_DSN_OWNER=... desk settings check` returns `rc=0`.
 
 ## 00000000005. 2026-12-17 ~12:00 NY — OWNER OVERRIDE (D69): wsl-mode-c merged into InfraSetup main, LOCAL only, NOT pushed
 

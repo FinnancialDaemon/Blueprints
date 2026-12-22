@@ -83,7 +83,8 @@ once per command via env (never stored):
   `VHASH`; `$DK profile use "$VHASH"`; **verify** `$DK profile show` lists
   all 8 keys active.
 - **P3 — Hosts + credentials (OWNER at terminal).** Preferred:
-  `sudo -u <you> /opt/FinnDaemon/share/libexec/deskhosts.sh` interactive —
+  `sudo -u <you> ~/FinnancialDaemon/InfraSetup/deploy/deskhosts.sh`
+  interactive —
   types both LLM host keys at the hidden prompt, writes
   `$PFX/etc/secrets/desk/{analyst,counsel}.token` mode 600. Then the
   `settings set` lines from section 2. **Verify:** files exist with mode
@@ -104,7 +105,10 @@ once per command via env (never stored):
   admission check `finn user add` uses for the desk token);
   then `DESK_PG_DSN_OWNER=… $DK settings set submissions_enabled true`;
   `finndaemon restart desk`; **verify** `curl 127.0.0.1:8706/v1/health` →
-  200 and `settings show` has `submissions_enabled=true`.
+  200 and `settings show` has `submissions_enabled=true`. (Note:
+  `finndaemon-server` has no `restart` verb; on this install the
+  supervisor helper only knows start|stop|status|check|logs, so
+  `restart desk` may need stop + start — see `fix_run_2026-12-22.md`.)
 - **P9 — Operator desk token.** Either reuse the existing
   `~/.analysts/secrets/desk.token` (verify: `POST /v1/submissions` with a
   test symbol returns 200/202, not 401/403) or re-mint the full user set:

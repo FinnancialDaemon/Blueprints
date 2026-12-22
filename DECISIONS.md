@@ -516,3 +516,14 @@ decision 77.)
     Adding it to the installer's default schedules is NOT approved yet.
     (e) B4/B5: docs only. No `restart` verb for `finndaemon-server`, and
     no install of `deskhosts.sh` into `share/libexec`.
+
+84. **Earnings calendar provider switched to Nasdaq
+    (--provider nasdaq)** (2026-12-22, owner, amending D83d after EODHD
+    /api/calendar/earnings returned HTTP 403 on the account's
+    EOD-prices subscription tier). Allow domain api.nasdaq.com in
+    DataFeeder (`datafeeder domains allow api.nasdaq.com`; eodhd
+    remains the sole enabled bars/quotes provider — nasdaq is NOT
+    enabled as a bars provider). Both the one-time WP2 earnings
+    collection and `InfraSetup/deploy/earnings_collect.sh` pass
+    `--provider nasdaq` (`earnings collect --list universe
+    --provider nasdaq --days-back 7 --days-ahead 120 --json`).

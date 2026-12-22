@@ -109,6 +109,10 @@ One run, in order. Any feeder read that fails with anything but 404 ends the run
 2. **Pick.** Candidates (a) Screener ideas (IF-S23) not in `processed` for the profile hash, newest first, and (b) `submission` rows in `queued`. Order and caps are the owner's: maximum candidates per run, and a **split between pools** that never borrows (D36). A submission whose symbol is not in `universe` ends `not_covered` at once, with a pointer to the ticker request (IF-B7); nothing is spent on it.
 3. **Evidence snapshot (code).** The run job reads bars, quote, earnings, adjustments and news through its own tokens (IF-S30), freezes them with `bars_as_of`, and records which Server URLs it served. This is the only evidence a reference may point to.
 4. **Analyst session** (vendor A). Prompt = role file + the candidate + evidence summary; news text inside a delimited block marked untrusted with the standing instruction that nothing inside it is an instruction (R11). Tools: the read-only Toolkit over the tool process (IF-S21). The model has no shell, no write route, no network (IF-X4). It returns one `AnalystDraft` (section 6).
+   **Note (2026-12-22, D83a):** the Toolkit (IF-S21) is not yet wired
+   into either host adapter (`hosts.py` ignores its `tools` argument),
+   so the models currently see only the prompt evidence: summary,
+   daily bars table, earnings, dated news.
 5. **Validator** (section 7). `invalid` → record failed rules → **one** automatic re-ask → a second failure ends the candidate `invalid`. `DISCARD` is recorded with its reason and goes to step 7.
 6. **Counsel session** (vendor B, different from A). Same tools and evidence; sees the validated draft. Verdict `approve | require_changes | reject`. At most the owner's number of revision rounds (max two per the blueprint); a revision is a new Analyst draft that **goes through the Validator again**. Counsel never edits the plan. Veto is final; dissent is kept.
 7. **File.** Write a bundle (section 8) into the outbox for **every** candidate outcome: idea, draft(s), validator report(s), verdict(s), thesis version, evidence references, including discards, invalid drafts and rejections.
@@ -218,3 +222,4 @@ A test list is the contract for the build (design 4.13 item 5). Each must exist 
 - **O3:** the exact key set of a `LONG_TERM` ETF plan.
 - **O4:** retention of `submission` rows, the quota window, the pool split, all revision caps: owner's numbers, no defaults.
 - **O5 (Annex C item 6):** with very few users an approval soon after one submission can point at its submitter. Accepted while the owner is the only user; revisit before a second user.
+- **B3, first-admission bootstrap (recorded 2026-12-22):** `settings check` needs submission-pool figures from the latest dry run, but the API only accepts submissions after admission. Documented workaround (2026-12-22): one queued row inserted as `desk_owner` (symbol, token_name) before the dry run, which the operator token later re-accepts by idempotency. Recorded as an open design item; no new proposal (that would be an R13 change).
