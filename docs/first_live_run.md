@@ -352,6 +352,18 @@ registrar --plane hub doctor
    The legacy `~/.analysts/secrets/*.token` from a pre-reinstall home are
    dead the same way; the running Operator on this box reads `~/.analysts`,
    so re-mint there too when the Operator still uses that home.
+5. **Scope check (fixed 2026-12-22):** the Operator's screener token must
+   carry `read,request` (exactly what `finn user add` mints, see
+   `Analysts/src/finn/users.py` SERVICES). A `read`-only token answers
+   `403 missing scope: request` on `POST /v1/ticker-requests` — that is
+   the Operator's only ticker-list write (`finn ticker request SYM`,
+   IF-B7); list membership itself stays CLI-only with the writer lock
+   (D32), requests are the Operator path (D71/D75). Symptom before the
+   fix: `finn ticker request` exits 1 with "the Server answered HTTP
+   403 (forbidden)". Verified after re-mint: `finn ticker request QQQ`
+   -> {"requested": "QQQ"}, then the hourly `screener-fetch` cron pulled
+   QQQ bars (`/v1/bars/QQQ` answers; request stays `pending` until an
+   owner approves it into a list — manual approval is D71).
 
 ---
 
