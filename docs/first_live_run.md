@@ -364,6 +364,26 @@ registrar --plane hub doctor
    -> {"requested": "QQQ"}, then the hourly `screener-fetch` cron pulled
    QQQ bars (`/v1/bars/QQQ` answers; request stays `pending` until an
    owner approves it into a list — manual approval is D71).
+6. **Named list groups for the Operator (D80, added 2026-12-22).** The
+   owner's "watchlist"/"favorites" are DataFeeder lists with exactly
+   those names; create them once at the feeder CLI (owner action):
+   ```bash
+   datafeeder --home "$PFX/var/datafeeder" --instance default lists create watchlist --description "the owner's watchlist group"
+   datafeeder --home "$PFX/var/datafeeder" --instance default lists create favorites --description "the owner's favorites group"
+   ```
+   To let the Operator add/remove tickers in those groups
+   (`finn list add|rm LIST SYMBOL`, D80), add a `local_clis` block to
+   the Workstation's `$FINN_HOME/config.json` (Mode C only; the
+   feeders stay GET-only over REST, so the write runs the feeder's
+   own CLI as an argv list):
+   ```json
+   "local_clis": {
+     "datafeeder": {"bin": "$PFX/lib/DataFeeder/.venv/bin/datafeeder",
+                    "home": "$PFX/var/datafeeder", "instance": "default"}
+   }
+   ```
+   (physical `$PFX` paths). On a Mode R Workstation there is no such
+   block and the command refuses; use `finn ticker request` there.
 
 ---
 

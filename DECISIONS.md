@@ -439,5 +439,24 @@ files are removed/marked accordingly.
     fixed in the blueprint revision (R13). Ratings are vendor input,
     never facts (same tagging as news). Design application deferred.
 
+80. **Operator list-group writes (`finn list add|rm LIST SYMBOL`)**
+    (2026-12-22, owner: "Operator should have access for add and
+    remove tickers to and from my watchlist"; "by watchlist I refer
+    to reuse the existing lists functionality"; "a group named
+    `watchlist` and a group named `favorites`"). The feeders stay
+    GET-only over REST, so the write runs the DataFeeder's own CLI
+    (`lists add|remove NAME SYMBOL...`, a plain settings write — no
+    writer lock, no daemon stop) named in the Workstation's
+    `config.json` `local_clis` block (Mode C only; Mode R refuses).
+    Any feeder-valid list name is accepted (`^[a-z][a-z0-9_-]{0,31}$`)
+    including the owner's `watchlist` and `favorites` groups; the
+    reserved `default` (legacy flat watchlist) is refused. Same
+    WR8/WR12 order as the other writes: disclosure -> approval row ->
+    consent row -> subprocess, fail closed; W7 `list_changes` table.
+    Reads were already open: `datafeeder_list_members` takes any
+    valid list name. Analysts `3f1b71c`; live-verified 2026-12-22
+    (add/rm QQQ in `watchlist` via REST before/after). Design
+    application deferred.
+
 (The Operator-only workflow R1-R4 is decision 76; day trading is
 decision 77.)

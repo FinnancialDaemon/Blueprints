@@ -11,7 +11,7 @@
 The only way the Operator reaches the Server and the personal Registrar. Two parts, one package, one program `finn`, running inside `finn-workstation`:
 
 - a **read-only MCP server** (`finn mcp`, stdio, reached with `exec -i`): every tool is one `GET` route, plus a few local reads;
-- **allow-listed commands** for the writes and for the deterministic helpers: `finn submit`, `finn ticker request`, `finn submissions poll`, `finn fit`, `finn size`, `finn status`, `finn agent-check`. Each write starts only after the user approved the **exact command** (WR12).
+- **allow-listed commands** for the writes and for the deterministic helpers: `finn submit`, `finn ticker request`, `finn list add|rm`, `finn submissions poll`, `finn fit`, `finn size`, `finn status`, `finn agent-check`. Each write starts only after the user approved the **exact command** (WR12).
 
 It is built from the retired Toolkit's read-only tools and shims (W4) with the client rules of `clients-for-mode-r.md`. **It holds no politics, decides nothing, and never places an order** (WR7).
 
@@ -73,6 +73,7 @@ All commands: JSON on stdout (or text where stated), errors on stderr, exit 0 or
 | :--- | :--- | :--- | :--- |
 | `finn submit SYMBOL` | the disclosure (section 5), then, with the recorded consent, `POST /desk/v1/submissions` body exactly `{"symbol": "SYMBOL"}`; records the submission and the consent in W7; prints the `submission_id` | **Server** (IF-B4) and W7 | ASK (WR12) |
 | `finn ticker request SYMBOL` | the disclosure, then `POST /screener/v1/ticker-requests` body `{"symbol": …}`; records the request in W7 | **Server** (IF-B7) and W7 | ASK |
+| `finn list add\|rm LIST SYMBOL` | the disclosure, then the DataFeeder's own CLI `lists add|remove LIST SYMBOL` from `config.json` `local_clis` (Mode C only; feeders stay GET-only over REST, D80); records the change in W7 `list_changes`. Any feeder-valid list name (the owner's `watchlist`/`favorites` groups, the public lists); `default` is refused | **DataFeeder settings on this host** and W7 | ASK (WR12) |
 | `finn submissions poll` | for each open submission in W7: `GET /desk/v1/submissions/{id}`; stores the new state in W7; on a result publishes `submission_result` to **W6 only** (IF-W19) | W7, W6 | Y; run by W11 or the Operator |
 | `finn fit THESIS_REF --portfolio NAME` | the deterministic fit check (`portfolios.md` section 11); reads the thesis (IF-B6 typed fields) and the last price (IF-B1) | none | Y |
 | `finn size THESIS_REF --portfolio NAME` | the sizer; label `PAPER` while the gate is closed or unset | none | Y |
