@@ -35,8 +35,10 @@ day trading (D77, design conflict, deferred), screener schedule changes.
   0.50`, `min_sample_size=30`, `bootstrap_seed=42`,
   `bootstrap_resamples=10000`, `calendar_symbol=SPY`,
   `confidence_level=0.95`, `max_filing_lag_sessions=1` |
-| Operator client side (D82) | fixed 2026-12-22: writes are `ask` in `opencode.json`; Operator runs them itself |
-| Operator desk token | `~/.analysts/secrets/desk.token` (`ds_…`, existed pre-reinstall; re-verify after admission) |
+| Operator client side (D82) | fixed 2026-12-22: writes are `ask` in
+  `opencode.json`; Operator runs them itself |
+| Operator desk token | `~/.analysts/secrets/desk.token` (`ds_…`, pre-reinstall;
+  re-verify after admission) |
 
 ## 2. Recorded owner values to use (do not invent)
 
