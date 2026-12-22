@@ -331,6 +331,28 @@ registrar --plane hub doctor
    }
    ```
 
+4. **After a Server reinstall, re-mint every Workstation token (fixed
+   2026-12-22).** A Mode C reinstall recreates each service's auth store,
+   so tokens minted against the old install answer `401 invalid token`
+   (first symptom: `theses_list` unauthenticated). Re-mint each one
+   against the new instance home; EventHub caches tokens at startup, so
+   restart it after minting (the others read per call):
+   ```bash
+   PFX=/opt/FinnDaemon-2.1                    # physical prefix, see note above
+   REGISTRAR_HOME="$PFX/var/registrar-hub" \
+     registrar --plane hub token create op-hub \
+       --ttl 30d --file "$PFX/etc/secrets/registrar/op-hub.token"
+   eventhub --home "$PFX/var/eventhub" --instance default tokens create op-eh \
+     --scopes read --ttl 30d --file "$PFX/etc/secrets/eventhub/op-eh.token"
+   finndaemon restart eventhub                # 8704 caches tokens at startup
+   # copy the new token values into $FINN_HOME/secrets/<service>.token
+   # (mode 600, single value per file); keep the dead ones as
+   # <service>.token.dead-<YYYYMMDD> — never delete live tokens
+   ```
+   The legacy `~/.analysts/secrets/*.token` from a pre-reinstall home are
+   dead the same way; the running Operator on this box reads `~/.analysts`,
+   so re-mint there too when the Operator still uses that home.
+
 ---
 
 ## Stage 8. Predictor Settings (`8708`)
