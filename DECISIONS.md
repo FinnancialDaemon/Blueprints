@@ -453,10 +453,14 @@ files are removed/marked accordingly.
     reserved `default` (legacy flat watchlist) is refused. Same
     WR8/WR12 order as the other writes: disclosure -> approval row ->
     consent row -> subprocess, fail closed; W7 `list_changes` table.
-    Reads were already open: `datafeeder_list_members` takes any
-    valid list name. Analysts `3f1b71c`; live-verified 2026-12-22
-    (add/rm QQQ in `watchlist` via REST before/after). Design
-    application deferred.
+    Reads: the REST list route already served any valid name, but the
+    MCP `path:list` kind was public-only — fixed in Analysts
+    `6f57735` (`datafeeder_list_members`/`newsfeeder_list_members`
+    now take any feeder-valid list name; `publist` query params stay
+    public-only). Analysts `3f1b71c` + `6f57735`; live-verified
+    2026-12-22 (add/rm QQQ in `watchlist` via REST before/after,
+    consent gate, role gate, `default` refused). Design application
+    deferred.
 
 (The Operator-only workflow R1-R4 is decision 76; day trading is
 decision 77.)
