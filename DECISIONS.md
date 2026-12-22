@@ -462,5 +462,15 @@ files are removed/marked accordingly.
     consent gate, role gate, `default` refused). Design application
     deferred.
 
+81. **"watchlist"/"favorites" mean the ticker list groups, never an
+    idea** (2026-12-22, owner: "When the user says 'watchlist' he/her
+    refers to tickers list in sw infrastructure. Not to send ideas.").
+    Prompt rule in the operator skill and workspace CLAUDE.md, plus a
+    code guard: `finn submit` refuses a `--said` quote naming
+    `watchlist`/`favorites` and points at `finn list add|rm` (the
+    guard is on submit only — a ticker request is coverage, not an
+    idea). Analysts `2de17ff`; tests cover both sides. Design
+    application deferred.
+
 (The Operator-only workflow R1-R4 is decision 76; day trading is
 decision 77.)
