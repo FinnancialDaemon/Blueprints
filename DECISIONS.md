@@ -491,3 +491,28 @@ files are removed/marked accordingly.
 
 (The Operator-only workflow R1-R4 is decision 76; day trading is
 decision 77.)
+
+### 2026-12-22 owner decisions: thesis evidence and coverage (pending_to_fix review)
+
+83. **Thesis evidence and coverage fixes** (2026-12-22, owner, by
+    interview over `docs/fix_plan_pending_2026-12-22.md`).
+    (a) The Desk prompt evidence gets a compact table of the snapshot's
+    daily bars (oldest first, all bars frozen this run, default 60) and
+    each news item's `published_at`. The role files stop claiming tools.
+    This changes behaviour behind an unchanged interface: no route, CLI,
+    bundle or schema changes. Wiring the Toolkit into hosts (IF-S21)
+    stays a known build gap.
+    (b) `host.analyst.time_limit_seconds` and
+    `host.counsel.time_limit_seconds` = 600 (was 300; settles
+    pending_to_fix B6).
+    (c) The NewsFeeder watch list = the DataFeeder `universe` list (57
+    symbols) plus the existing 5. One EODHD `newsfeeder lookup` per
+    universe symbol as a one-time backfill.
+    (d) EODHD earnings calendar: a one-time
+    `datafeeder earnings collect --list universe --days-back 7
+    --days-ahead 120`, plus a new weekly job
+    `InfraSetup/deploy/earnings_collect.sh` (new script, interface
+    approved here) with the cron line `# finndaemon:earnings-collect`.
+    Adding it to the installer's default schedules is NOT approved yet.
+    (e) B4/B5: docs only. No `restart` verb for `finndaemon-server`, and
+    no install of `deskhosts.sh` into `share/libexec`.
