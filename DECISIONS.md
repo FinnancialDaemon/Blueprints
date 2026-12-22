@@ -472,5 +472,22 @@ files are removed/marked accordingly.
     idea). Analysts `2de17ff`; tests cover both sides. Design
     application deferred.
 
+82. **Operator runs the write commands itself; OpenCode permissions fixed
+    (2026-12-22, owner: "My objective #2 is not working" — the Operator
+    answered "they run in your terminal, not from me").** Root causes:
+    OpenCode resolves permissions last-match-wins and the live
+    `opencode.json` had `deny finn *` AFTER the write `ask` rules, so every
+    `finn` CLI command resolved to deny; and the v1.4 prompt text still said
+    "never run a shell, give him the command". Fixed: writes (`finn submit`,
+    `finn ticker request`, `finn list add|rm`, `registrar decision record`,
+    `registrar order report`) are `ask` after the catch-all, injection denies
+    last; AGENTS.md + skill say the Operator runs them here and the host's
+    approval of the exact command is the enforcement (WR12). Template
+    committed at `Analysts/deploy/operator_workspace_opencode/`, resolution
+    table pinned by tests (Analysts `dd9a0ea`); live workspace fixed in
+    place. Server side of objective 2 still needs Desk admission (D60 hosts,
+    D62 profile, D64 gate numbers, dry run, submissions_enabled) — open
+    owner-session items, unchanged by this decision.
+
 (The Operator-only workflow R1-R4 is decision 76; day trading is
 decision 77.)
