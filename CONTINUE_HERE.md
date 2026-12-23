@@ -1,11 +1,70 @@
 # CONTINUE HERE
 
-Read this first in the next session. Last updated 2026-12-22 (section
-00000000006 is the newest, then 00000000005, then 00000000004, then
-00000000003, then 00000000002, then 00000000001, then 00000000000, then
+Read this first in the next session. Last updated 2026-12-23 (section
+00000000007 is the newest, then 00000000006, then 00000000005, then
+00000000004, then 00000000003, then 00000000002, then 00000000001,
+then 00000000000, then
 0000000000, then 000000000, then 00000000, then 0000000, then 000000,
 then 00000, then 0000, then 000, then 00; then section 0a; then 0b; the
 rest is older history).
+
+## 00000000007. 2026-12-23 — WP7 run `4e314797` done; D6 resolved
+
+WP7 completion run `4e314797` done; D6 resolved (`settings check`
+rc=0); Registrar-Hub ingest/relay/gate run; no theses published yet.
+
+Executed the section-00000000006 continuation steps (1-3) via the
+`general` subagent on 2026-12-23; docs + local commit by `manager`.
+**Nothing pushed in any repo; no token printed, logged, or committed.**
+Full report: `docs/fix_run_2026-12-22.md` addendum (2026-12-23).
+
+### Step 1 — D6 restore: `desk settings check` back to rc=0
+- Submitted `AMZN` via Desk intake (POST `:8706/v1/submissions` -> 202,
+  `queued`, submission_id `087e904b-6ae4-4358-99e5-791220f40c99`).
+- Dry run `d6ac84cc-f57a-4216-9e7b-485eb0376dff` (`run --dry-run
+  --sample 1`, rc 0, 122 s, candidates 2, filed 0) measured BOTH
+  pools: `dry_run_figures` rows = submission/mistral/analyst 1 sample,
+  system/mistral/analyst 1, system/nvidia/counsel 1.
+- `settings check` -> **rc=0** (was rc 4 `no_dry_run_figures`). **D6
+  resolved.** Gotcha: a dry run needs a TTY (`dry_run_owner_only`
+  refusal otherwise) — run it under `script -qec '...' /dev/null` when
+  detached.
+
+### Step 2 — real WP7 run `4e314797`
+- `desk run --max-candidates 3` -> run
+  `4e314797-e74c-4109-9038-32a25aac47f9`, rc 0, 381 s,
+  `stop_reason=done`, `complete=t`, **candidates=4, filed=4,
+  published=0, host_timeout 0** (AMZN submission + SHEL/HIMS/WMT
+  system ideas; BJRI/RKLB still unprocessed).
+- Per-bundle outcomes (all `thesis=null`, i.e. nothing published):
+  - `4f10ad33-…-1` HPQ (system): DISCARD valid on draft 1 (stale run,
+    interrupted overnight; process since terminated).
+  - `4e314797-…-1` AMZN (user): 4 drafts, only d2 validator-valid;
+    Counsel round 1 `require_changes` (2 concerns: look-ahead 2026-12-23
+    catalysts vs plan_date 2026-12-22; entry_zone.high 272.80 below
+    12/22 close 272.83, floor 267.00 vs stop 266.50); submission
+    terminal state **`invalid`** (`failed_rules: V1,V4,V7`).
+  - `4e314797-…-2` SHEL, `-3` HIMS, `-4` WMT (system): all drafts
+    invalid (V1 schema on re-drafts, V4 sessions 6>3, V7 RR 1.61<2.0,
+    V6 stop ATR out of 0.75-2.50) -> outcome `invalid`.
+- Objective 2 mechanics now proven end-to-end live (intake -> Analyst
+  -> Validator -> Counsel -> bundle -> `processed`); a *published
+  thesis* is still missing because every candidate ended invalid.
+
+### Step 3 — Registrar-Hub cycle
+- `ingest` rc 0: 4 new `4e314797` bundles ingested (hub idea rows now
+  12, incl. AMZN `user` and earlier HPQ). CLI note: home is
+  `REGISTRAR_HOME=...`, there is no `--home` flag.
+- `relay --once` rc 0: `nothing pending` (no thesis to publish).
+- `gate-snapshot` rc 0: `closed: criteria`, n=0 vs min 50 (by design).
+- `GET :8707/v1/theses?limit=10` -> 200, `theses: []`.
+- Final: `settings check` rc=0; `finndaemon status` no FAIL (9
+  daemons ready; proxy not installed by design).
+
+### Git
+- `Blueprints` branch `docs-2026-12-22-fixplan`: this section +
+  `docs/fix_run_2026-12-22.md` addendum committed, ff-merged into
+  local `main`. **No push.**
 
 ## 00000000006. 2026-12-22 ~17:25 CST — D83/D84 pending_to_fix plan executed (WP0-WP8); WP7 run `4f10ad33` finishing in background
 
