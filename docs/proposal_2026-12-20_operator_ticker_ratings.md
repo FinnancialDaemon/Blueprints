@@ -105,3 +105,24 @@ entry, design.md revision |
 3. Aggregate windows (e.g. current + 30/90/365 sessions)?
 4. Expose through the Proxy in Remote mode, or Mode L only for now?
 5. Ratings for ETFs too, or stocks only?
+
+## Owner answers 2026-12-26
+
+Resolves section 5 open questions (owner decisions 2026-12-26,
+W-01, W-02, W-21).
+
+1. Provider: pluggable - schema and enum are fixed now, the binding to a
+   live endpoint happens later (no code default, adapter enabled
+   explicitly).
+2. Retention: raw rating rows are append-only; keep all raw rows, no
+   deletion, no UPDATE. A provider revision is a new row.
+3. Windows: current snapshot plus 30, 90 and 365 session aggregates,
+   counts per level computed by code from the raw rows, always with the
+   row count.
+4. Exposure: exposed through the Proxy in Remote mode AND served in
+   Mode L (local loopback).
+5. ETFs: ratings are collected for ETFs too, not stocks only.
+
+Scale: strong buy, buy, neutral, hold, sell, strong sell. The provider's
+"regular" rating maps to hold/neutral. Ratings are vendor input, never
+facts (same tagging as news).

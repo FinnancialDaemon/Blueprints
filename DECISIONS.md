@@ -527,3 +527,32 @@ decision 77.)
     collection and `InfraSetup/deploy/earnings_collect.sh` pass
     `--provider nasdaq` (`earnings collect --list universe
     --provider nasdaq --days-back 7 --days-ahead 120 --json`).
+
+## 2026-12-26 owner decision: Desk dual-horizon evaluation
+
+85. **Desk evaluates every idea for both short-term and mid-term
+    horizons (2026-12-26).** Ideas evaluated by the Desk must be graded
+    for BOTH horizons: the short-term DAY/SHORT class (1-3 trading
+    sessions) and the mid-term SWING class (5/10/15 sessions). The Desk
+    prompt, the deterministic Validator, and the frozen daily-bar
+    evidence must emit two horizon grades per idea, and Registrar-Hub
+    stores `idea_grade` rows for both horizons per idea. The actual
+    Desk-repo code change is a follow-up in the Desk repo (out of scope
+    for Blueprints). Cross-refs the DAY/SHORT 1-3-session horizon class
+    (owner decision 2026-12-26) and the SWING 5/10/15 class (design.md;
+    grading D26).
+
+## 2026-12-26 owner decision: provider ticker ratings (W-01, W-02, W-21)
+
+86. **Ratings scale and mapping (2026-12-26).** Scale: strong buy, buy,
+    neutral, hold, sell, strong sell. The provider's "regular" rating
+    maps to hold/neutral. Ratings are vendor input, never facts (same
+    tagging as news). Cross-refs D79.
+
+87. **Ratings provider, windows, retention, exposure, ETFs (2026-12-26).**
+    Provider is pluggable: schema and enum fixed now, live binding later.
+    Windows: current plus 30, 90 and 365 sessions. Retention: append-only,
+    keep all raw rows. Exposure: Proxy Remote AND Mode L. ETFs included.
+    Answers D79 / A10 open questions (provider endpoint, retention,
+    windows, exposure, ETFs). Design applied in
+    docs/ratings_design_2026-12-26.md; code deferred (R13).

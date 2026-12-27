@@ -255,11 +255,12 @@ ORDER BY i.received_at DESC LIMIT 10;"
   `universe` (daily bars + NewsFeeder watch coverage active).
 
 ### C. Sell-Side Analyst Ratings (Buy / Hold / Sell / Price Targets)
-- **Dedicated ratings endpoint (D79 / `pending_to_fix.md` A10):**
-  Planned in `docs/ticker_ratings_plan_draft_2026-12-22.md` and **not
-  built yet** (awaiting R13 route/tool approval and EODHD Fundamentals
-  entitlement).
-- **How to query analyst ratings in the Operator TODAY (via news):**
+- **Dedicated ratings endpoint (D79, D86, D87; INTERIM until provider
+  bound):** see `docs/ratings_design_2026-12-26.md`. Planned Operator
+  MCP tools `datafeeder_ratings` and `datafeeder_ratings_symbol`; the
+  news-lookup below is INTERIM until the provider is bound.
+- **How to query analyst ratings in the Operator TODAY (via news,
+  INTERIM):**
   - **You say in Operator (Example Ticker: `HPQ`):**
     > `Check stored news on HPQ for any analyst ratings, upgrades,`
     > `downgrades, or price targets.`
@@ -272,3 +273,5 @@ ORDER BY i.received_at DESC LIMIT 10;"
     >   For HP Stock (HPQ)"*
     > - Recent sell-side action in `HPQ`'s feed: **JPMorgan Underweight
     >   (`2026-12-14`)** citing PC/print demand headwinds.
+- **Step-5 e2e example:** Task 5 including ratings, per
+  `docs/ratings_design_2026-12-26.md` section 8 (Task-5 display plan).

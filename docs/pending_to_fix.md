@@ -1,0 +1,193 @@
+> Ported from docs/pending-fix-flow-c-2026-12-24 on 2026-12-26; verbatim below.
+<!--
+  File: pending_to_fix.md
+  Purpose: consolidated list of everything still open / to fix, gathered
+  2026-12-22 from the pending-decisions review, the desk admission run
+  report (desk_admission_run_2026-12-22.md), and the ticker-ratings plan
+  (ticker_ratings_plan_draft_2026-12-22.md). Working doc; owner decides
+  order. No secrets here.
+-->
+
+# Pending to fix — consolidated 2026-12-22
+
+## 0. Owner's three objectives (verbatim source: `first_live_run.md:4-6`)
+
+1. **Objective 1** — Screener generating and grading ideas.
+2. **Objective 2** — Desk evaluating Screener ideas and the owner's
+   submitted tickers via LLM host or another configured host.
+3. **Objective 3** — Registrar-Hub shadow-tracking, grading, and
+   computing the go-live gate.
+
+Status after the 2026-12-23 WP7 completion run (`4e314797`, see
+`docs/fix_run_2026-12-22.md` addendum and `CONTINUE_HERE.md`
+00000000007):
+
+- Objective 2 mechanics: DONE and proven live end to end —
+  `submissions_enabled=true`, `missing_for_run=[]`, `settings check`
+  rc=0 (D6 resolved 2026-12-23 via AMZN submission `087e904b-…` +
+  dry run `d6ac84cc` measuring both pools), real run `4e314797`
+  (`--max-candidates 3`, done/complete, candidates=4, filed=4,
+  published=0, host_timeout 0) evaluated the AMZN submission plus
+  SHEL/HIMS/WMT system ideas through Analyst -> Validator -> Counsel;
+  Registrar-Hub ingested all 4 bundles. A *published thesis* is still
+  missing: every candidate ended `invalid`/`discarded` (validator
+  rules V1/V4/V6/V7 and counsel look-ahead concerns), so
+  `GET :8707/v1/theses` is empty and the gate stays `closed: criteria`.
+  The next lever is evidence quality (earnings window still UNKNOWN —
+  F1/F2), not mechanics.
+- Objective 1: screener `run|grade|drop|fetch` cron lines intact (4
+  `findaemon:screener-*`); 2026-12-19 progress estimate was 50.0%
+  (`NEXT_SESSION_PROMPT_2026-12-19-CONTINUE.md:40`).
+- Objective 3: hub `ingest/relay/track/gate-snapshot` verified working;
+  gate `closed: criteria` by design until the D64 numbers are met over
+  time (C2).
+
+## 0b. Sessions / tasks to schedule (owner-run)
+
+- **T1 — D77 blueprint-revision session** (the owner opens it;
+  `design.md` is frozen, rule A1). Agenda: day trading per A1's
+  sub-questions (a)-(f); also fix the B2 vs `LONG_TERM` contradiction
+  (A7) and allocate IF-S35/IF-B9 + approve the exact names for ticker
+  ratings (A10). Until then, no day-trading or ratings code.
+- **T2 — Populate the NewsFeeder watch list** (the fix for B1; D71/D72
+  say watch = universe symbols + requested tickers). Today only the
+  legacy `default` list exists (5 members) and `watch` is empty, so the
+  Desk's evidence has no news and every candidate is discarded. Owner
+  CLI, e.g.:
+  `newsfeeder --home $PFX/var/newsfeeder watch add <universe symbols...>`
+  and/or `newsfeeder lists add universe <SYMBOLS...>` +
+  `newsfeeder lists adopt-watch`; then `newsfeeder crawl` /
+  `newsfeeder lookup SYM` per D71, hourly fetch via the existing
+  `findaemon:screener-fetch` cron. Verify with
+  `GET /v1/lists` + `GET /v1/news/<SYM>` on 8701.
+  **Status 2026-12-22:** DONE via the fix plan (WP3, D83c) — watch =
+  58 symbols (57 universe + QQQ), one `lookup` per universe symbol,
+  0 failures; COST news items now carry `published_at`. Report:
+  `docs/fix_run_2026-12-22.md`.
+
+## A. Owner decisions still open (from the DECISIONS.md review)
+
+| # | Item | Where | Blocking |
+| :--- | :--- | :--- | :--- |
+| A1 | **D77 day trading** — owner wants it; `design.md` frozen says no. Needs a blueprint-revision session; sub-questions (a) scope, (b) intraday bars/timeframe + provider path (only `1d` bars exist), (c) `horizon_class` schema (GAP-5), (d) grading, (e) orders unchanged, (f) EODHD call cost | `DECISIONS.md:387-408` | any day-trading work |
+| A2 | **D12 futures in theses/portfolios** — formally PENDING; today refused "by accident" by the subject regexes | `docs/workstation/README.md:84`, `portfolios.md:135` | nothing (behavior = no) |
+| A3 | **D2 data licence** — EODHD redistribution terms unchecked; gates any second user and any Proxy exposure of raw vendor data | `DECISIONS.md:9`, `runbook-outline.md:135` | multi-user, Proxy exposure |
+| A4 | Hub outbox mechanism deviation: append-only `outbox_done` instead of `published_at` — PENDING OWNER CONFIRMATION | `docs/server/registrar-hub.md:183` | docs/code consistency |
+| A5 | **PENDING-CERT** — Proxy TLS certificate source (recommended: owner-run private CA) | `docs/server/proxy.md:194` | Remote mode |
+| A6 | **GAP-30** — Waker + Local Alerts share one `eh_` token and one cursor; decide two tokens per user vs one consumer | `docs/server/proxy.md:214`, `runbook-outline.md:135` | `finn user add` has no right answer until decided |
+| A7 | **ETF plan (O3)** — deferred to "step 8", keys never set; Desk refuses ETF plans; B2 (<=3 weeks) vs `LONG_TERM` grades contradiction queued for next revision | `DECISIONS.md:166`, `rules/components/Desk.CLAUDE.md:35` | ETF theses |
+| A8 | `codex`/`muse` Desk hosts wait for blueprint v2.2 (adapter + D45 + usage reporting) | `DECISIONS.md:213` | those hosts |
+| A9 | S11 budget-metering policy (`unmetered_ok` for Server Operator) — recommended "refuse unmetered" | `docs/server/README.md:54` | S11 build |
+| A10 | Ticker ratings (D79) — 9 open questions (provider/licence, retention, windows, Proxy exposure, ETF scope, schema shape, exact names, EODHD fundamentals entitlement, scheduling); plan ready, names PENDING per R13 | `docs/ticker_ratings_plan_draft_2026-12-22.md` section 8 | D79 build |
+
+## B. From the desk admission run 2026-12-22 (see desk_admission_run_2026-12-22.md)
+
+- B1. **Corrected 2026-12-22:** `watch` was not empty — it held the
+  legacy `default` list (AAPL, MSFT, NVDA, QQQ, SPY). Three causes made
+  run `1a2f955a` discard all 5 candidates (fix plan section 1.1): R1 the
+  60 bars sat in the `Snapshot` but never reached the prompt (no bars
+  table; hosts never wired the Toolkit); R2 earnings stored nowhere
+  (WP2 blocked, see below); R3 news unwatched (fixed by T2/WP3) and
+  `published_at` dropped by `evidence.py` (fixed by WP4). **Status:**
+  R1+R3 fixed by WP4 (D83a, `Desk` `3e20c9d`, deployed, health 200) and
+  WP3 (D83c, 58 watched, 57/57 lookups) — verified live in run
+  `4f10ad33` bundle 1 (`HPQ`, exact bar levels + dated news cited, 0 V1
+  errors). R2 remains blocked externally: EODHD `/api/calendar/*`
+  returned HTTP 403 on the EOD-prices tier, and the D84 Nasdaq fallback
+  (`api.nasdaq.com`) is tarpitted by Akamai CDN from this network (F1/F2
+  in `docs/fix_run_2026-12-22.md`).
+- B2. **Corrected 2026-12-22:** `localhub.token` belongs to base
+  `localhub` = `http://127.0.0.1:8714` (private hub, instance `local`),
+  not 8707, so a 401 on 8707 meant nothing. It also 401'd on 8714: the
+  hub's `tokens list` had no such token and its audit said
+  `verify DENY - unknown token id` — the file was never created on that
+  hub. `registrar.token` works on 8707 (GET /v1/theses -> 200).
+  **Status:** fixed by WP1 — rotated `op-localhub` into a new
+  `localhub.token` (mode 600), hub restarted, `GET /v1/events?limit=1`
+  on 8714 -> 200; Waker untouched.
+- B3. Design gap: admission check needs submission-pool figures from the
+  latest dry run, but submissions can only be created after admission.
+  Bootstrapped manually with one owner-seeded queued row; recorded as
+  an open item in `docs/server/desk.md` section 12 (WP8).
+  **Status 2026-12-23:** resolved in practice (D6) — AMZN submission +
+  `desk run --dry-run --sample 1` (`d6ac84cc`) produced both-pool
+  figures and `settings check` is rc=0 again. Note: dry runs need a
+  TTY (`dry_run_owner_only`); use `script -qec` when detached.
+- B4. **Corrected 2026-12-22:** `deskhosts.sh` exists at
+  `~/FinnancialDaemon/InfraSetup/deploy/deskhosts.sh`; `linux_c.sh` never
+  copies it to `share/libexec`, and the admission plan named the wrong
+  path (fixed there, WP8). D83e: docs only, no install change.
+- B5. **False as stated 2026-12-22:** the installed
+  `/opt/FinnDaemon-2.1/bin/finndaemon` does have `restart` (stop in
+  reverse order, sleep 2, start); only `finndaemon-server` lacks the
+  verb (D83e: docs only). Runtime note: with `SUP_ON=1` the script
+  execs `share/libexec/supervisor.sh`, which only knows
+  start|stop|status|check|logs, so `finndaemon restart desk` printed a
+  usage error and stop + start was used instead (fix run WP7).
+- B6. **Settled by D83(b) 2026-12-22:** `host.analyst.time_limit_seconds`
+  and `host.counsel.time_limit_seconds` = 600 (WP5 verified:
+  `settings check` rc 0, `missing_for_run` empty). No `host_timeout`
+  has occurred since at the 600 s limit.
+
+## C. Process gates (not decisions, but blocking)
+
+- C1. Gate 2 / PROMPT 1 on a real Linux server before pushing InfraSetup
+  `main` or relying on the Phase C uninstaller (D69 override stands:
+  local-only merge). `CONTINUE_HERE.md:5-18`.
+- C2. Go-live gate stays `closed: criteria` until D64 numbers are met over
+  time (50 closed fills, 90 days, mean excess >= 0.50, n >= 30). By
+  design; everything stays paper-only / `analysis_not_advice`.
+
+## D. Design-debt gap lists (not owner decisions per se)
+
+- Server gaps G1, G3/G4, G5, G6, G8, G11, G18, G19, G22, G24, G28, G35,
+  G46 + GAP-19 (no instrument type in feeders), GAP-27, GAP-29, GAP-30 —
+  `docs/server/README.md:25`, `docs/server/proxy.md:214`.
+- Workstation gaps G-1..G-26, notably G-8 (held/pending definitions —
+  "undecided plan is not pending" awaits confirmation) and G-9 (which
+  EventHub kinds W6 registers) — `docs/workstation/README.md`,
+  `local-eventhub.md:59`.
+
+## E. Just finished 2026-12-22 (for context, not pending)
+
+- Desk admission executed: profile `cfadbfe...e0b12` active, all settings
+  set, `missing_for_run` empty, `submissions_enabled=true`, desk health
+  200 (pid 1335558), operator token `owner.desk` verified 202, real run
+  `1a2f955a` filed 5 bundles (all discarded — see B1), gate closed, all 8
+  daemons up, 4 screener cron lines intact. Report:
+  `desk_admission_run_2026-12-22.md`.
+- Fix run executed 2026-12-22 (WP0-WP8 of
+  `fix_plan_pending_2026-12-22.md`, D83 + D84): WP0/WP1/WP3/WP4/WP5/WP6/
+  WP8 done; WP2 blocked externally (EODHD 403 + Nasdaq Akamai tarpit);
+  WP7 real run `4f10ad33` verified bars + dated news on bundle 1 (`HPQ`)
+  and continues detached (see `CONTINUE_HERE.md` 00000000006). Report:
+  `docs/fix_run_2026-12-22.md`.
+- Ticker-ratings implementation plan drafted (nothing built):
+  `ticker_ratings_plan_draft_2026-12-22.md`.
+- **2026-12-23:** WP7 continuation done — real run `4e314797` filed 4
+  bundles (AMZN user + SHEL/HIMS/WMT system, all invalid/discarded, 0
+  host timeouts), D6 resolved (`settings check` rc=0 after AMZN
+  submission + dry run `d6ac84cc`), Registrar-Hub ingested the bundles
+  (relay nothing pending, gate `closed: criteria`, theses empty).
+  Reports: `docs/fix_run_2026-12-22.md` addendum, `CONTINUE_HERE.md`
+   00000000007.
+
+## F. Added 2026-12-24 — Operator UX gap on objective #2
+
+- F1. **"Evaluate my ticker" did not reach the Desk.** The owner said
+  e.g. "got an idea, I want XYZ/ABC — a ticker or a ticker group —
+  evaluated by the Desk" and expected a thesis or a rejection back;
+  nothing happened, because the Operator skill's Flow C only triggered
+  on an explicit submit phrasing and only for a single symbol.
+  **Fix:** Flow C of
+  `Analysts/deploy/operator_workspace_opencode/SKILL.md` (and item 3
+  of its `AGENTS.md`) now recognizes evaluation intent in his own
+  words, resolves a named group read-only via
+  `finn_datafeeder_list_members`, and runs the two-step `finn submit`
+  per symbol (disclosure -> his yes -> `--consent yes` -> host
+  approval of the exact command, WR12). Result is polled with
+  `finn submissions poll`; a discard/rejection is shown to him as the
+  Desk's answer. Status: refined in Analysts branch
+  `fix/operator-flow-c-intent-2026-12-24`; verify live in the next
+  Operator session (one ticker -> 202 queued -> next desk run files
+  the bundle; one group -> one consent flow per member).

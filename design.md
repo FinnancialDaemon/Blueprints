@@ -24,6 +24,14 @@ A prediction and analysis system for short-term stock trading (maximum 3-week ho
 
 - **Manual execution.** The owner places every real order by hand at the broker and reports the result. The system never submits orders. Automated trading (#5) is a later phase; only an interface is reserved (section 13).
 - **No intraday trading.** The cadence is end-of-day plus intraday drop alerts for the Server's priority list.
+- **Dual-horizon grading (D85, 2026-12-26):** the Desk evaluates every
+    idea for both the short-term DAY/SHORT class (1-3 trading sessions)
+    and the mid-term SWING class (5/10/15 sessions), emitting two horizon
+    grades per idea; Registrar-Hub stores `idea_grade` rows for both.
+- **Ticker ratings (D86, D87, 2026-12-26):** provider analyst ratings are
+    collected as raw append-only data and shown in the Operator; see
+    docs/ratings_design_2026-12-26.md. Ratings never enter a decision
+    path.
 - **Index futures are read-only market data** (D11, D12). They are never screened, never in theses, never in portfolios.
 - **Analysis, not advice.** A thesis is an analysis the system has graded; "approved" means well formed and honestly assessed, never a recommendation to trade. Every thesis response says so (`status`, section 4.6 S12).
 - **Multi-user is a design constraint now.** One Server serves many Workstations. Only the owner is served until the data licence is resolved (D2).

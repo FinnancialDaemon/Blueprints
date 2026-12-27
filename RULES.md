@@ -102,7 +102,7 @@ Done: this file (2026-12-03). Not yet amended, and conflicting with v2.0 where n
 | `InfraSetup` (`agents/operator.md`, `CLAUDE.md`, `AGENTS.md`) | **amended 2026-12-04** (branch `v2-rules` off `install-profiles`); `bin/findaemon`, `deploy/systemd`, `backup.sh` and `gen_opencode_config.sh` still v1.4 |
 | `docs/proxy.md` | **amended 2026-12-04 (v0.3)**: six services, three `POST`s, P10, P11 |
 | `docs/server/`, `docs/workstation/`, `multiuser.md`, `install-profiles.md`, ticker plan | **amended 2026-12-04**: `desk.md`, `registrar-hub.md` and `operator-tools.md` written; each older document carries a v2.0 amendment block (install-profiles describes unchanged InfraSetup code) |
-| `rules/components/*` | **refreshed 2026-12-04** from the amended files above; refresh again after each merge |
+| `rules/components/*` | regen at next v2-rules cut; own repos, out of scope |
 
 **v2.1 build status (2026-12-07, branches pushed, none merged).** Component `CLAUDE.md` files were amended for v2.1 on: InfraSetup `v2.1-modes`, Registrar `v2.1-hub-rules`, Desk `v2.1-hosts`, Proxy `v2.1-proxy`, Analysts `v2.1-operator-tools`, Predictor `build-predictor` (new). Screener `radar-port` is not yet amended for v2.1. Snapshots in `rules/components/` were refreshed from those working trees (`rules/refresh.sh` now also covers Desk, Proxy, Predictor, Screener); refresh again after each merge.
 

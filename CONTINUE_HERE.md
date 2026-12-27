@@ -591,3 +591,22 @@ See `DECISIONS.md`: D2, D12, A6, B6 and D13 to D21 were decided and are now abso
 
 ## Working conventions
 Reply in English. Short, decision-oriented answers with a recommendation; say what was not verified. Commit and push only when asked; branch first when on the default branch.
+
+## 00000000008. 2026-12-26 — owner actions selected (W-08, W-16, W-18,
+W-19, W-22; blockers B3/B5/B6)
+
+Selected work-item groups for this session: W-08/W-22 (WP7 detached
+run 4f10ad33 bundles, then Registrar-Hub ingest/relay/gate), W-16
+(op-lh2 operator token review, expiry 2027-01-21), W-18 (D6
+no_dry_run_figures: dry run with a submission-pool candidate, or seed
+a queued row, to restore rc=0), W-19 (owner numbers from
+DECISIONS.md:91 — gate stats/rules, Desk/Proxy/Screener limits,
+Validator profile, portfolio rules, ETF plan keys, LLM host), and B3
+(DataFeeder live read token). Gate 2 PROMPT 1 on a real Linux server
+plus Ubuntu host install is held by context blockers.
+
+Full checkbox list: docs/owner_actions_2026-12-26.md.
+
+Verification example: step 5 of PROMPT 1 (report per-suite counts and
+dry-run verdict to the owner, STOP at Gate 2) is the Operator Task 5
+end-to-end verification.
