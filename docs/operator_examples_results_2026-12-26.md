@@ -1,0 +1,166 @@
+<!--
+  File: docs/operator_examples_results_2026-12-26.md
+  Purpose: execution results for docs/operator_examples_2026-12-26.md
+  (EX-01..09), run by the manager step-5 session on the WSL2 host.
+  Per-example verdict PASS / FAIL / BLOCKED with evidence (command,
+  output snippet, expected vs actual). No secrets, no DSNs, no token
+  values (tokens stayed in mode-600 files under
+  /tmp/opencode/step5-live/tokens). Logs: /tmp/opencode/step5.log.
+  Written 2026-12-26.
+-->
+
+# Operator examples — test execution results (2026-12-26)
+
+## Environment
+
+- Host: WSL2 container, no real server (D-10/D-18). Daemons per
+  D-32: nohup + pidfiles in /tmp/opencode/step5-live/pids, logs in
+  /tmp/opencode/step5-live/logs, throwaway homes in
+  /tmp/opencode/step5-live.
+- UP (SQLite backend chosen via `db use sqlite`, component venvs):
+  EventHub 8704, DataFeeder 8703, NewsFeeder 8701 — all
+  `GET /v1/health` -> `"status": "ready"`.
+- DOWN by rule (PostgreSQL-dependent): Registrar-Hub 8707, Desk
+  8706, Screener 8705 (needs `<home>/secrets/pg.dsn`), Predictor.
+  Screener/.venv and Predictor/.venv do not exist on this host.
+- INT harness: Integration @ wip/2026-12-26 (c09d0c2), throwaway
+  daemons on ports 59000-59999, own PG cluster from
+  /usr/lib/postgresql/17/bin.
+- RENDER: `Analysts/deploy/render_operator.sh` from Analysts @ main.
+
+## Counts
+
+- `pytest tests -m "not slow" -q` (Integration .venv):
+  **1 failed, 148 passed, 77 skipped, 23 deselected in 24.62s**.
+  The 1 failure is environmental, not code:
+  `test_interop_hub.py::test_desk_names_every_unset_host_key_once_
+  sources_work` -> `KeyError: 'screener'` (no Screener/.venv).
+- `pytest tests/test_task5_ratings.py -q`: **34 passed in 0.18s**
+  (EX-08 planned ratings tools + horizon validation, no daemon).
+- Per file (not slow): interfaces_services 57 passed/27 skipped;
+  interfaces_tokens 50 passed/27 skipped/1 deselected; interop_hub
+  7 passed/2 skipped/1 failed(env); task5_ratings 34 passed;
+  interfaces_finn 7 skipped; interop_finn 8 skipped;
+  interop_screener 6 skipped; server_workflow 13 deselected (all
+  marked slow); full_workflow 9 deselected (all slow). Skips are
+  dominated by "screener could not start: no venv at
+  Screener/.venv/bin/python" (and the same for Predictor).
+- RENDER: `--check` rc=0 ("up to date, nothing written"), real
+  render rc=0; DEST has .mcp.json, CLAUDE.md, README.md,
+  .claude/settings.json, .claude/skills/operator symlink.
+
+## Verdicts
+
+| EX | Verdict | One-line evidence |
+| --- | --- | --- |
+| EX-01 | BLOCKED | Hub 8707 + W7 down; INT chain gate snapshot skipped |
+| EX-02 | BLOCKED | `desk run` needs a model host; Desk/Hub PG down |
+| EX-03 | PASS | render rc=0; `list_members(universe)` returned COST |
+| EX-04 | BLOCKED | live history on Hub down; layer-4 sim skipped |
+| EX-05 | PASS | live 8703 quote + 3 OHLCV bars (synthetic seed) |
+| EX-06 | BLOCKED | Screener needs PG DSN; no Screener/.venv |
+| EX-07 | PASS | universe list has COST (CLI + REST); status half blocked |
+| EX-08 | PASS | news row on live 8701; ratings tools ok, empty (D-20) |
+| EX-09 | BLOCKED | theses/gate/fit-size need Hub + W7; events read ok |
+
+## Per-example evidence
+
+### EX-01 — Task 1 theses + gate (NVDA): BLOCKED
+- LIVE needs Registrar-Hub 8707 (down, PG) and `finn fit|size` (W7,
+  not installed). INT `world_wf` chain gate snapshot: all
+  server_workflow/full_workflow tests deselected (slow) or skipped
+  (Screener venv missing).
+- Partial INT evidence that ran: test_interop_hub 7 passed —
+  bundle ingest, tamper rejection, thesis served over REST, relay
+  to EventHub, owner-settings/stats refusals.
+- Expected vs actual: tutorial state (gate closed, `theses: []`)
+  NOT re-verified here -> BLOCKED, not claimed pass (runbook (d)).
+
+### EX-02 — Task 2 submit COST e2e: BLOCKED
+- `desk run` needs a model host (Integration README "Not covered")
+  and Desk 8706 + Registrar-Hub 8707 are down (PG). Layer-4 SQL-sim
+  tests (test_full_workflow) are all marked slow and skipped without
+  Screener/.venv. Nothing was sent (no Desk up) — the "sends nothing
+  without --consent yes" invariant is covered by token/CLI contract
+  tests: interfaces_tokens 50 passed.
+
+### EX-03 — Flow C phrasing + group submit: PASS (read/render parts)
+- RENDER: `render_operator.sh DEST FINN_BIN FINN_HOME --check` rc=0;
+  real render rc=0 into /tmp/opencode/step5-render/dest; workspace
+  shape complete (see Counts).
+- LIVE list read: `datafeeder lists create universe` + `lists add
+  universe COST` -> `universe: added COST`; REST
+  `GET /v1/lists/universe` -> `"symbols": ["COST"]`,
+  members [{"symbol": "COST", ...}]. Group resolves to exact symbols.
+- Note: the "evaluate my ticker" phrasing variants exist only on
+  unmerged Analysts `origin/fix/operator-flow-c-intent-2026-12-24`
+  (f8b4512 SKILL.md:66,85); main SKILL.md Flow C (:64) has the
+  two-step submit but not those variants -> port pending (W-05,
+  outside Blueprints scope). Submit path itself BLOCKED (Desk down).
+
+### EX-04 — Task 3 AMZN invalid submission: BLOCKED
+- Live submission history lives on Registrar-Hub 8707 (down). INT
+  layer-4 read-path sim (test_full_workflow) skipped (slow + Screener
+  venv). The `untrusted_text` quoting contract is covered by
+  test_task5_ratings (34 passed, incl.
+  test_ratings_vendor_text_only_in_untrusted).
+
+### EX-05 — Task 4 NVDA quote/bars/levels: PASS (shape; values blocked)
+- Seeded synthetic NVDA bars + quote into the live 8703 SQLite
+  market.db (providers are live; none enabled here), then:
+  `GET /v1/quotes/NVDA` -> `price 134.93, prev_close 141.44` (seed);
+  `GET /v1/bars/NVDA?limit=3` -> 3 bars with ts/OHLC/volume
+  (2026-12-18, 2026-12-21, 2026-12-22). Schema/shape = INT pass
+  criterion. Verbatim live value match BLOCKED (no provider data on
+  this host). `get_levels` is computed finn-side from bars
+  (Analysts `analysts.levels`); REST `/v1/levels` is list-levels.
+
+### EX-06 — Task 5A SHEL screener grades: BLOCKED
+- Screener daemon reads its DSN from `<home>/secrets/pg.dsn`
+  (pgdb.py) -> PostgreSQL-dependent, stays down per instruction; no
+  Screener/.venv exists, so harness screener comps skip with
+  "no venv at Screener/.venv/bin/python" (test_interop_screener 6
+  skipped, server/full_workflow screener skips).
+
+### EX-07 — Task 5B COST coverage: PASS (membership) / status blocked
+- `datafeeder_list_members(name="universe")` equivalent:
+  `GET /v1/lists/universe` -> COST active member (above);
+  `newsfeeder watch add COST` -> `COST: watched`.
+- `ticker_request_status` maps to `/screener/v1/ticker-requests`
+  (Analysts contract.py:34) -> BLOCKED (Screener down), so
+  "covered/active" status not re-verified here.
+
+### EX-08 — Task 5C HPQ ratings (INTERIM): PASS
+- News (live 8701, one synthetic HPQ item seeded):
+  `GET /v1/tickers/HPQ/news?limit=20` -> 1 item, title "AI Device
+  Push Could Be A Big Moment For HP Stock (HPQ)",
+  published 2026-12-23T00:14:34+00:00 (seed); `GET /v1/news/search?
+  q=HPQ rating` -> `items: []` (no match, schema ok). Newsfeeder
+  token needed scope `read:untrusted` (second token file).
+- Planned tools against the LIVE DataFeeder home (Integration wip
+  `src/finn/mcp_server.py`, DATAFEEDER_HOME=step5-live/datafeeder):
+  `datafeeder_ratings_symbol(symbol="HPQ")` -> `status ok`,
+  six-level counts all 0, `sample_size 0`, `window current`;
+  `datafeeder_ratings(symbols=["HPQ"])` -> `count 0`. Provider
+  unbound per D-2026-12-26-2/-20: enum + windows present, no rows,
+  no composite opinion, vendor text only in `untrusted_text` (unit
+  test). Verbatim JPMorgan Underweight row is live-server data ->
+  BLOCKED here.
+
+### EX-09 — Tutorial checklist reads: BLOCKED (Hub/W7 parts)
+- Hub events read verified on live 8704: `GET /v1/events?limit=5` ->
+  `events: [], has_more false`; `GET /v1/kinds` -> registry
+  (news_item, ...). Fresh throwaway home, so counts differ from the
+  tutorial's 5 events/13 kinds -> value match BLOCKED.
+- theses_list/gate_report/fit/size need Registrar-Hub 8707 + W7
+  personal Registrar (down/not installed); `world`/`world_wf` INT
+  fixtures skip without Screener/.venv.
+
+## Blocked list (for the manager report)
+
+- EX-01, EX-02, EX-04, EX-06, EX-09 (full), EX-07 status half.
+- Live value matches: EX-05 verbatim bars, EX-08 JPMorgan row,
+  EX-09 idea/gate counts — all need the real server (D-10).
+- Root causes: no Screener/Predictor .venv on this host;
+  PostgreSQL-dependent daemons (Screener, Desk, Registrar-Hub) stay
+  down per instruction; no model host for `desk run`.
