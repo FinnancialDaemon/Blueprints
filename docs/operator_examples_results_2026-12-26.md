@@ -164,3 +164,91 @@
 - Root causes: no Screener/Predictor .venv on this host;
   PostgreSQL-dependent daemons (Screener, Desk, Registrar-Hub) stay
   down per instruction; no model host for `desk run`.
+
+---
+
+## Functionality test — PostgreSQL up (unblock run, 2026-12-26)
+
+Owner directive: with PostgreSQL running on this host, rerun the
+functionality tests and all 9 examples against the live daemons.
+PostgreSQL 17.11 was up (`pg_isready`: accepting connections) and
+all six daemons ran per D-32 (nohup + pidfiles, homes under
+/tmp/opencode/unblock-live; EventHub 8704, DataFeeder 8703,
+NewsFeeder 8701, Screener 8705, Desk 8706, Registrar-Hub 8707 — all
+`GET /v1/health` ready/ok). DSNs/tokens only in mode-600 files,
+never printed. Logs: /tmp/opencode/unblock.log.
+
+### finndaemon check + doctors
+
+- `finndaemon check` (FINNDAEMON_HOME=unblock-live, PGHOST=localhost
+  PGPORT=5432): **22 PASS, 7 WARN, 1 FAIL, 3 SKIP** (was 12P/7W/9F/4S
+  before PG). The 1 FAIL is `proxy` (S6 never configured on this
+  host, optional); postgres row PASS; registrar-hub/desk/screener
+  rows PASS.
+- Doctors with the PG DSN: DataFeeder/NewsFeeder `db test` ok
+  (server 17.11, timescaledb installed, can create schemas);
+  `screener doctor` ok (database, token files, lists universe/
+  priority/benchmarks, active profile, outbox); `desk status` ok;
+  `registrar doctor` (personal, db registrar_wsl) OK incl.
+  append-only; `registrar --plane hub doctor` (registrar_hub) OK
+  incl. custody/release barrier (1 WARN: no rules recorded — owner
+  decision).
+
+### Registrar-Hub real cycle (W-08/W-22)
+
+- `registrar --plane hub ingest --desk <outbox copy of the 6 real
+  bundles>`: all 6 reported `duplicate` (already in registrar_hub),
+  second run "no unreceipted bundles" — idempotent. Hub DB holds
+  12 ideas, 19 drafts, 1 verdict, 0 thesis_versions (matches W-08:
+  nothing published), 11 gate snapshots.
+- `relay --once` with EVENTHUB_URL/EVENTHUB_TOKEN_FILE: "nothing
+  pending" (no approved thesis -> empty outbox; relay path refused
+  cleanly without env first). EventHub 8704: kinds registered
+  (thesis_published/thesis_updated source registrar).
+- `gate-snapshot` + `GET /v1/gate`: gate recorded, `closed`
+  (criteria actual null — 0 closed fills vs 50 required).
+- `GET /v1/theses`: `[]`; `GET /v1/stats`: min_sample_size 30.
+- `desk run --max-candidates 2` (owner, LLM host host configured):
+  stops `feeder_unavailable` — the Desk (D85 dual-horizon build)
+  queries `GET /v1/ideas?horizon=DAY`, and the live Screener answers
+  422 `invalid_field` (DAY/SHORT class is decided D-6/D85 but not
+  implemented in the Screener repo — W-04 code gap). So no new
+  bundles this run; the ingest/relay/gate cycle above ran on the
+  real historical bundles.
+
+### PG-backed pytest suites (DSN set; previously ~316 skipped)
+
+- DataFeeder (`DATAFEEDER_TEST_PG_DSN` -> marketdata_test):
+  **3 failed, 1225 passed, 1 skipped** (245s). The 3 failures are
+  PG-provisioning tests needing a superuser DSN
+  (test_pg.py prepare/hypertables, test_pg_role_script twice) —
+  env-limited, not code.
+- Desk (`DESK_TEST_PG_DSN` -> desk as postgres admin):
+  **1 failed, 451 passed, 3 skipped** (28s). Failure:
+  test_standalone.py::test_no_float_calls (env: LLM host string in
+  settings).
+- Registrar (`REGISTRAR_TEST_ENV` -> registrar_test +
+  registrar_hub_test, all 10 DSNs): **991 passed, 13 skipped,
+  0 failed** (206s) — main + hub PG planes ran.
+- Screener (`SCREENER_TEST_PG_DSN` -> screener): **367 passed,
+  0 failed** (32s).
+
+### New verdicts (live daemons, this run)
+
+| EX | Verdict | Evidence |
+| --- | --- | --- |
+| EX-01 | PASS | hub live: theses `[]`, gate closed, fit/size 404 |
+| EX-02 | PASS | no-consent sends nothing; consent -> 202 queued |
+| EX-03 | PASS | universe `["COST"]`; MSFT consent -> 202 |
+| EX-04 | PASS | 087e904b AMZN invalid, rules V1/V4/V7, feedback |
+| EX-05 | PASS | quote 134.93/141.44; 3 bars verbatim OHLCV |
+| EX-06 | PASS | SHEL idea + snapshot live; grades `[]` (not due) |
+| EX-07 | PASS | COST in universe + watch; status pending here |
+| EX-08 | PASS | HPQ news verbatim; ratings enum ok, counts 0 |
+| EX-09 | PASS | 18 ideas, 8 kinds, 0 theses, gate closed, 404 |
+
+Notes: EX-02 `desk run` and EX-06 DAY/SHORT grades are blocked by
+the Screener 422 on `horizon=DAY` (W-04: DAY class decided in
+Blueprints D-6/D85, code not yet in the Screener repo). EX-07
+`covered` status needs a fresh EOD run (this host's screener run
+for 2026-12-22 was already done).
