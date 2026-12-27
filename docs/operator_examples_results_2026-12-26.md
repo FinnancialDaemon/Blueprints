@@ -247,8 +247,31 @@ never printed. Logs: /tmp/opencode/unblock.log.
 | EX-08 | PASS | HPQ news verbatim; ratings enum ok, counts 0 |
 | EX-09 | PASS | 18 ideas, 8 kinds, 0 theses, gate closed, 404 |
 
-Notes: EX-02 `desk run` and EX-06 DAY/SHORT grades are blocked by
-the Screener 422 on `horizon=DAY` (W-04: DAY class decided in
-Blueprints D-6/D85, code not yet in the Screener repo). EX-07
-`covered` status needs a fresh EOD run (this host's screener run
-for 2026-12-22 was already done).
+Notes (final rerun, same day, Desk wip 08d707c + 1a2e21a pushed):
+- EX-02 is now PASS end to end, not just 202: consent submit ->
+  `HTTP 202 queued` (`fb04eff1...`, COST) -> real `desk run
+  --max-candidates` with the LLM host `api` host (analyst
+  `mistral-large-4`, counsel `ergo`; key read at runtime from
+  `~/.hermes/.env`, TLS verified against the LLM host CA cert) ->
+  terminal state `discarded` with reasons/feedback inside
+  `result.untrusted` (matches the tutorial's `4128212a` COST
+  `discarded`) -> `registrar --plane hub ingest --desk` wrote
+  receipts (2 `ingested`, rest `duplicate`/`rejected:schema`).
+  Poll: `GET /v1/submissions/<id>` returns the terminal state.
+- The old blocker (Desk `feeder_unavailable`: Screener 422 on
+  `horizon=DAY/SHORT`) is fixed Desk-side in 1a2e21a: one
+  unfiltered `/v1/ideas` read, each row tagged by its own
+  `horizon_class`. The Screener-side DAY class (W-04) is still not
+  implemented, so DAY/SHORT ideas/grades remain absent — EX-06
+  grades `[]` is "not yet due", a PASS per the EX-06 criteria.
+- New hub-side gap surfaced by the real bundles: bundles whose
+  `validator.derived` carries `horizon_grades` are
+  `rejected:schema` by the Registrar hub (its bundle schema lacks
+  that key) — tracked with W-04 on the Registrar side. Theses
+  stay 0 and the gate stays `closed: criteria`, so EX-01/EX-09
+  expectations hold. EX-07 `covered` status needs a fresh EOD run
+  (this host's screener run for 2026-12-22 was already done).
+- Desk full pytest with `DESK_TEST_PG_DSN` after the changes
+  (08d707c + 1a2e21a): **1 failed, 451 passed, 3 skipped**
+  (25s); the 1 failure is `test_standalone.py::test_no_float_calls`,
+  pre-existing at Desk wip HEAD 4e761a7, not from this diff.
