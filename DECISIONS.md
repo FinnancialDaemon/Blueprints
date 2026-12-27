@@ -556,3 +556,20 @@ decision 77.)
     Answers D79 / A10 open questions (provider endpoint, retention,
     windows, exposure, ETFs). Design applied in
     docs/ratings_design_2026-12-26.md; code deferred (R13).
+
+## 2026-12-26 owner decision: ETF plans in scope this round (H3)
+
+88. **ETF plans/horizons in scope now (2026-12-26).** ETF plans and
+    horizons are included THIS round (H3), not deferred to v2.2;
+    this supersedes the earlier "defer to step 8" deferral (6b(ii),
+    D49) for planning. ETF plan keys and horizon numbers are
+    sourced from the owner backups found 2026-12-26 (InfraSetup
+    branch origin/wsl-backup-find-status profiles/owner/*.json;
+    finnbackups.12252026/postgres-all/*.sql;
+    FinnancialDaemon-backup-2026-12-16 home-install
+    .../var/finn/portfolios/main.json; finnbackup.2026-12-18
+    homes-config .trading .../portfolios.toml); spec applied in
+    docs/etf_plans_2026-12-26.md. Ratings cover ETFs (D87) with
+    Proxy Remote exposure (owner decision D-2026-12-26-4);
+    dual-horizon DAY/SHORT + SWING grading per D85. Code
+    follow-ups stay in the Desk/Screener/Registrar repos.

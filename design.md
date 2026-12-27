@@ -28,6 +28,11 @@ A prediction and analysis system for short-term stock trading (maximum 3-week ho
     idea for both the short-term DAY/SHORT class (1-3 trading sessions)
     and the mid-term SWING class (5/10/15 sessions), emitting two horizon
     grades per idea; Registrar-Hub stores `idea_grade` rows for both.
+- **ETF plans in scope (D88, 2026-12-26):** ETF plans/horizons are built
+    this round (H3), not deferred to v2.2; horizon numbers and plan keys
+    come from the owner backups (paths in docs/etf_plans_2026-12-26.md);
+    ratings cover ETFs (D87) and are exposed via Proxy Remote
+    (D-2026-12-26-4); DAY/SHORT + SWING dual grading per D85.
 - **Ticker ratings (D86, D87, 2026-12-26):** provider analyst ratings are
     collected as raw append-only data and shown in the Operator; see
     docs/ratings_design_2026-12-26.md. Ratings never enter a decision
