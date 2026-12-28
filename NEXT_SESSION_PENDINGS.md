@@ -41,3 +41,21 @@
     without Screener/.venv, DataFeeder superuser-only PG tests,
     Integration weekend-bar env test.
     Source: AGENT_RULES.md notes F/E; 2026-12-26 session logs.
+
+## Operator workspace setup (~/FDOperator) — added 2026-12-28
+
+1. Prereqs: PostgreSQL up (pg_isready 5432); daemons healthy on
+   8701/8703/8704/8705/8706/8707; mode-600 token/DSN files under
+   $FINN_HOME (= /tmp/opencode/unblock-live here).
+2. Render: Analysts/deploy/render_operator.sh --check first, then
+   the real render to ~/FDOperator.
+3. Verify .mcp.json (mcpServers.finn -> Analysts/.venv/bin/finn mcp,
+   env FINN_HOME) + .claude/skills/operator symlink.
+4. Run: cd ~/FDOperator && opencode, then @operator.
+5. Rules: read-only finn_* tools; writes need disclosure + owner
+   'yes' + host approval (WR12); desk run / hub ingest / psql are
+   owner-terminal-only.
+6. Notes: ~/Operator was also rendered on 2026-12-28; never render
+   --force over an existing workspace without a backup.
+7. Examples EX-01..EX-09 per docs/operator_examples_2026-12-26.md,
+   expected results in operator_examples_results_2026-12-26.md.
