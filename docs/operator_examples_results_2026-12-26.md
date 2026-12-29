@@ -333,3 +333,11 @@ SKIP (predictor).
   prerequisite.
 - Desk `test_no_float_calls` failure is pre-existing at Desk wip HEAD
   4e761a7, not from this diff.
+
+### Rerun update (2026-12-29 afternoon — permanent PATH + live token fixes)
+- **`~/.local/bin/finn` symlink + `WorkstationSetup/setup.sh` `install_operator_launcher()`** installed permanently (`export PATH="$HOME/.local/bin:$PATH"`).
+- **EX-03 → PASS (`rc=0`)**: resolved `finn` on `PATH`, ran `finn status` + Flow C `finn submit MSFT` disclosure cleanly.
+- **EX-04 → PASS (`rc=0`)**: `087e904b-6ae4-4358-99e5-791220f40c99` (`AMZN`) returned `invalid`, rules `V1`/`V4`/`V7`, feedback quoted from `untrusted_text`.
+- **Live token fixes**: updated `desk/settings.json` (`DataFeeder`/`NewsFeeder` token paths from revoked `step5-live/tokens/` to 90-day `analysts/secrets/*.token`, `HTTP 200`); updated `registrar-hub/secrets/datafeeder.token` to valid 90-day token (`ingest` succeeded, `track` graded `grades=6, errors=0`).
+- **EX-02**: `finn submit COST --consent yes` returned `queued` (`44d3baaf-8e13-475b-95ff-25b450d4787f`); `desk run` completed (`candidates=4, filed=3, stop_reason=done`).
+- **Remaining blocker for valid theses / EX-09**: `_VIX` added to DataFeeder watch list and `cboe` enabled, but `cdn-api.cboe.com` returned `HTTP 403` and no provider API keys (`eodhd.token`/`tiingo.token`/`alphavantage.token`) exist on this WSL host (`_VIX` bars = 0, so V13 fails closed and `theses = 0`).
