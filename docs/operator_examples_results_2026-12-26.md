@@ -275,3 +275,61 @@ Notes (final rerun, same day, Desk wip 08d707c + 1a2e21a pushed):
   (08d707c + 1a2e21a): **1 failed, 451 passed, 3 skipped**
   (25s); the 1 failure is `test_standalone.py::test_no_float_calls`,
   pre-existing at Desk wip HEAD 4e761a7, not from this diff.
+
+---
+
+## Phase 7 results — EX_FIX_MANUAL.md execution (2026-12-29)
+
+Run via `opencode run --standalone --auto -s "@operator <prompt>"` in
+`~/Operator`, env exported by the `~/.local/bin/operator` launcher
+(`FINN_HOME=/tmp/opencode/unblock-live/analysts`,
+`DATAFEEDER_HOME=/tmp/opencode/unblock-live/datafeeder`,
+`FINN_AGENT_ROLE=operator`, `FINN_SESSION` set). Transcripts recorded to
+`/tmp/opencode/exfix/EX-NN.txt`. No secrets, no DSNs, no token values
+printed. Reviewer fixes applied in §1, 3.1, 3.2, 3.4, 4.
+
+### Phase 7 results table
+
+| EX | Verdict | One-line evidence |
+|----|---------|-------------------|
+| EX-01 | PASS | `finn_theses_list` 200 (no 422; valid statuses), `gate_report` closed (`criteria`), NVDA ideas `finn_screener_ideas` 200 |
+| EX-02 | BLOCKED | OWNER-STEP: `--consent yes` + 0 `_VIX` bars in DataFeeder (consent submit not run) |
+| EX-03 | TIMEOUT | 120s — `finn` binary not on shell PATH; `~/.local/bin/finn` missing (PATH prerequisite unmet) |
+| EX-04 | TIMEOUT | 120s — UUID not in prompt; `finn_submission_get "AMZN"` -> 404 (submission id never supplied) |
+| EX-05 | PASS | `quote`/`bars`/`get_levels` all 200, no 401 |
+| EX-05b | PASS | `finn_localhub_events` status="ok" from 8714 |
+| EX-06 | PASS | SHEL idea `i_61c90c6085d8bc7c` + grades endpoint 200; ungraded (grades run 18:30 Mon-Fri) |
+| EX-07 | PASS | COST in universe, `quote`/`bars` 200, `ticker_request_status` pending |
+| EX-08 | PASS | HPQ news 200 + `datafeeder_ratings_symbol` `sample_size=0`, not planned (provider unbound) |
+| EX-09 | BLOCKED | OWNER-STEP: 0 theses; needs seeding with `--consent yes` + `_VIX` bars |
+| Flow D | PASS | Documented known-limit: all 4 `finn_registrar_*` return `status=planned` |
+
+### Phase 5 tests (passing, rc=0 unless noted)
+
+- Screener: 338P / 33S / 0F
+- Registrar (incl. hub_pg): 991P / 13S / 0F
+- Analysts (full): 2393P / 2S / 0F; deploy subset 96P / 1S / 0F
+- Desk: 438P / 26S / 1F (rc=1; pre-existing `test_no_float_calls` in hosts.py:331)
+- DataFeeder: 913P / 316S / 0F; NewsFeeder: 567P / 122S / 0F
+- EventHub: 346P / 0S / 0F; Integration: 177P / 72S / 0F
+- InfraSetup: all 19 `tests/test_*.sh` bash -n OK. Zero new failures.
+
+### Phase 6 services (healthy)
+
+All 7 services restarted via setsid nohup + pidfiles, HTTP 200:
+8701 newsfeeder (312913), 8703 datafeeder (312916), 8704 eventhub
+(312919), 8705 screener (312922), 8706 desk (312116,
+DESK_PG_DSN_INTAKE), 8707 registrar-hub (313139, migration 0033
+applied), 8714 localhub (312945). `token-preflight.sh`: PREFLIGHT OK.
+`finndaemon check`: 20 PASS, 9 WARN, 1 FAIL (expected WSL proxy), 3
+SKIP (predictor).
+
+### Notes
+- EX-02/EX-09 remain OWNER-STEP blocked: seeding requires owner approval
+  of each `--consent yes` (WR12) plus `_VIX` bars collected (>= 2 daily
+  bars) before V13 stops failing closed.
+- EX-03/EX-04 TIMEOUTs are environmental (finn not on PATH; UUID not in
+  prompt), not code defects. `~/.local/bin/finn` on PATH is the
+  prerequisite.
+- Desk `test_no_float_calls` failure is pre-existing at Desk wip HEAD
+  4e761a7, not from this diff.

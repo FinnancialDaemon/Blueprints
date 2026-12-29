@@ -275,3 +275,47 @@ ORDER BY i.received_at DESC LIMIT 10;"
     >   (`2026-12-14`)** citing PC/print demand headwinds.
 - **Step-5 e2e example:** Task 5 including ratings, per
   `docs/ratings_design_2026-12-26.md` section 8 (Task-5 display plan).
+
+---
+
+## 2026-12-29 — Operational notes (EX_FIX_MANUAL.md execution)
+
+These are the live-state notes from the 2026-12-29 EX_FIX_MANUAL.md run
+(Phases 0-7; reviewer fixes in §1, 3.1, 3.2, 3.4, 4). They update the
+manual's working assumptions, not the task procedures above.
+
+### Operator workspace & launcher
+- `Analysts/deploy/render_operator_opencode.sh` (mode 755) now renders the
+  OpenCode layout (`opencode.json`, `AGENTS.md`,
+  `.opencode/skills/operator/SKILL.md`) alongside `render_operator.sh`'s
+  Claude layout. `WorkstationSetup/setup.sh` calls both renderers.
+- `~/.local/bin/operator` (mode 755) is the operator launcher: it exports
+  `FINN_HOME`, `FINN_AGENT_ROLE=operator`, `FINN_AGENT_HOST=opencode`,
+  `ANALYSTS_WAKE_PROFILE=operator`, `FINN_SESSION`, `DATAFEEDER_HOME`,
+  then `cd ~/Operator && exec opencode "$@"`. **Prerequisite:** the
+  `finn` binary must be on `PATH` (e.g. `~/.local/bin/finn`) — the
+  launcher does not install it.
+- Localhub is the private EventHub on `127.0.0.1:8714` (not 8702, which
+  is the EventHub NOTIFY port). `bases.localhub` in `config.json` points
+  at 8714; both `render_operator.sh` and `render_operator_opencode.sh`
+  `--check` return rc=0 on the rendered workspace.
+
+### Horizons & grades
+- DAY/SHORT (windows 1/2/3 sessions) and SWING (5/10/15) are both
+  accepted. `horizon=DAY/SHORT` returns 200 on the Screener; `horizon=DAY`
+  alone returns 422. Horizon grades are stored per window in Registrar-Hub
+  (migration 0033), with exactly one deciding grade overall (D85).
+
+### Ratings
+- `datafeeder_ratings` / `datafeeder_ratings_symbol` are wired (ratings
+  handler functions ported from Integration wip/2026-12-26). Until the
+  ratings PROVIDER is bound (OWNER-STEP, D-20), they answer with
+  `sample_size: 0` windows (current/30/90/365) — documented interim, not
+  `status: planned`.
+
+### Flow D
+- `finn_registrar_{decisions,orders,pending,positions}` remain
+  `{"status":"planned"}` stubs (documented known-limit). Public Hub reads
+  (`/v1/theses`, `/v1/gate`, `/v1/stats`) are NOT personal registrar
+  reads; Flow D stays planned until a real personal-Registrar read source
+  exists.

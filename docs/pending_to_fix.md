@@ -191,3 +191,32 @@ Status after the 2026-12-23 WP7 completion run (`4e314797`, see
   `fix/operator-flow-c-intent-2026-12-24`; verify live in the next
   Operator session (one ticker -> 202 queued -> next desk run files
   the bundle; one group -> one consent flow per member).
+
+---
+
+## 2026-12-29 — EX_FIX_MANUAL.md execution closed (Phases 0-7)
+
+`EX_FIX_MANUAL.md` (Blueprints/EX_FIX_MANUAL.md) was executed end to
+end on 2026-12-29. Phases 0-7 COMPLETE; reviewer (ergo) fixes
+applied in §1, 3.1, 3.2, 3.4, 4; verdict PASS. No commit, no push.
+Evidence: `docs/operator_examples_results_2026-12-26.md` Phase 7 table
+(EX-01 PASS, EX-05 PASS, EX-05b PASS, EX-06 PASS, EX-07 PASS, EX-08
+PASS, Flow D PASS known-limit; EX-02/EX-09 BLOCKED OWNER-STEP;
+EX-03/EX-04 TIMEOUT environmental). Phase 5 tests all green except the
+pre-existing `test_no_float_calls`. Phase 6 services healthy (all 7
+ports 200, preflight OK, finndaemon 20 PASS / 9 WARN / 1 FAIL / 3 SKIP).
+
+### Remaining open OWNER-STEP / known limits (from EX_FIX_MANUAL.md §8.3 + Phase 7)
+
+| # | Item | Status | Source |
+|---|------|--------|--------|
+| 1 | VIX threshold confirmation — 4 numbers (`vix_percentile_cutoff`, `vix_atr_multiple_k`, `vix_lookback_sessions`, `vix_max_stale_days`) are owner politics; profile must be complete else V13 fails closed | OWNER-STEP (open) | §3.4 Step 5; proposal Q1-2 |
+| 2 | `_VIX` bars collection — DataFeeder must collect >= 2 daily `_VIX` bars before seeding; else every seeded thesis is `invalid` | OWNER-STEP / feed | §3.4 Step 1, Phase 7 seeding pre-check |
+| 3 | op-lh2 renewal — `op-lh2` expires 2027-01-21; owner renews via the install issuing path (7-day TTL cap) | OWNER-STEP (open) | §1.4; D-2026-12-26-15 |
+| 4 | Ratings provider binding + Alpha Vantage key file path — provider unbound => `sample_size: 0`; Finnhub earnings fallback note-only | OWNER-STEP (open) | §1.4; D-20, D-19, D-13 |
+| 5 | `--consent yes` thesis seeding — owner approves each `--consent yes` (WR12); need >=1 SHORT and >=1 MID thesis with horizon_grades | OWNER-STEP (open) | Phase 7 seeding loop; EX-02/EX-09 |
+| 6 | Portfolio numbers — owner's portfolio/risk numbers live in `$FINN_HOME/portfolios/`, enforced by `finn fit`/`finn size` (WR9), never by the Operator | OWNER-STEP (open) | §3.4 Stale-VIX fallback |
+| 7 | systemd calendars — on the real server, `@SCREENER_RUN_CALENDAR@` / `@DESK_RUN_CALENDAR@` are owner-supplied at install; WSL uses supervisor.sh | OWNER-STEP (server) | §3.3, §8.3 WSL note |
+| 8 | Flow D planned — `finn_registrar_{decisions,orders,pending,positions}` remain `status=planned` stubs; known-limit | known-limit | §4.4 |
+| 9 | Predictor on server — 8708 not installed on this host (no .venv); runs on the Server; excluded from Phase 6 health gate | known-limit | §3.6, §8.3 |
+| 10 | `~/.local/bin/finn` on PATH — launcher prerequisite; `finn` binary missing caused EX-03/EX-04 TIMEOUTs | OWNER-STEP (install) | §2.4; Phase 7 |

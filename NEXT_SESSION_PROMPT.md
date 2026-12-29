@@ -37,3 +37,30 @@ locally — flag for real-Linux-server recheck.
 **Report at each Gate / session end:** decisions, what was built, exact test
 counts, independent review summary, what was not verified, and the next
 Gate/blocker.
+
+**Pending — added 2026-12-28:**
+3. VIX ticker needs to be added by default to both feeders, and considered in the Desk thesses. The user will provide further details.
+
+---
+
+## 2026-12-29 — EX_FIX_MANUAL.md execution closed (informational)
+
+`Blueprints/EX_FIX_MANUAL.md` executed end to end 2026-12-29 (Phases
+0-7; reviewer fixes in §1, 3.1, 3.2, 3.4, 4; verdict PASS). No commit,
+no push. Branch `fix/ex-manual-2026-12-28` in all 13 repos.
+
+- **Phase 5 tests passing:** all per-repo suites green except the
+  pre-existing Desk `test_no_float_calls`.
+- **Phase 6 services healthy:** all 7 ports 200, preflight OK,
+  `finndaemon check` 20 PASS / 9 WARN / 1 FAIL (WSL proxy) / 3 SKIP.
+- **Phase 7 (~/Operator):** EX-01/05/05b/06/07/08 PASS, Flow D PASS
+  (known-limit `status=planned`); EX-02/EX-09 BLOCKED OWNER-STEP
+  (`--consent yes` seeding + `_VIX` bars); EX-03/EX-04 TIMEOUT
+  (`finn` not on `PATH`; UUID not in prompt).
+
+Remaining OWNER-STEP items for the next session: VIX 4 threshold numbers,
+`_VIX` bars collection, op-lh2 renewal (expires 2027-01-21), ratings
+provider binding + AV key path, `--consent yes` thesis seeding
+(>=1 SHORT + >=1 MID thesis), portfolio numbers, systemd calendars
+(real server), `~/.local/bin/finn` on `PATH`. Details:
+`docs/pending_to_fix.md` section "2026-12-29".
