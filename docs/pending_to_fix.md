@@ -222,3 +222,35 @@ ports 200, preflight OK, finndaemon 20 PASS / 9 WARN / 1 FAIL / 3 SKIP).
 | 10 | `~/.local/bin/finn` on PATH — launcher prerequisite; `finn` binary missing caused EX-03/EX-04 TIMEOUTs | **CLOSED (2026-12-29)** — symlinked `~/.local/bin/finn`, `operator` launcher exports `PATH="$HOME/.local/bin:$PATH"`, added `install_operator_launcher()` to `WorkstationSetup/setup.sh`; EX-03/EX-04 rerun **PASS** | §2.4; Phase 7 |
 | 11 | Live Desk + Registrar-Hub revoked DataFeeder/NewsFeeder tokens — `desk/settings.json` pointed at revoked `step5-live/tokens/` and `registrar-hub/secrets/datafeeder.token` was Dec 26 token | **CLOSED (2026-12-29)** — pointed both at valid 90-day `analysts/secrets/*.token`; `desk run` filed 3, `registrar hub ingest` ingested, `track` graded `grades=6, errors=0` | Phase 7 rerun |
 | 12 | Real EODHD data + Desk `analyst.md` V1 600-char limit — `COST`/`MSFT`/`NVDA` failed V1 (`plan.rationale > 600 chars`); live DB had synthetic placeholder bars | **CLOSED (2026-12-29)** — installed existing EODHD keys (mode 600), reset `market.db` (34,227 pure bars incl. 9,350 `_VIX` + 147 news articles), added explicit 600-char/8-item limits to `Desk/src/desk/agents/analyst.md` (`COST` `a08f7b1f` passed all rules `fails: []`, `V13` passed); **10/11 EX PASS** | Phase 7 rerun |
+
+---
+
+## 2026-12-29 (late evening) — Token ownership, regeneration at install, and Screener/Desk findings
+
+### Token Policy & Installer Gap (MUST FIX in `setup.sh` / docs)
+
+Internal service tokens must **never** be assumed reusable from prior installs; **regenerate and redistribute them at every install/upgrade**, and verify `HTTP 200` in `doctor`/`check` (never `401`).
+
+- **User / owner-provided (external keys, mode `600`):**
+  - **EODHD API key:** `<datafeeder>/secrets/eodhd.token`, `<newsfeeder>/secrets/eodhd.token` (real daily bars + news).
+  - **CBOE:** public adapter, no key required — note it may return `HTTP 403` on WSL/some networks (disable and use EODHD).
+  - **Optional providers:** `tiingo.token`, `alphavantage.token`, `finnhub.token` (only if enabled for ratings/earnings fallback).
+  - **Model Host API keys:** `<desk>/secrets/model.analyst.key`, `<desk>/secrets/model.counsel.key` (plus `host.*.ca_cert` for internal CAs).
+  - **PostgreSQL role passwords / DSNs:** entered at install (`pg*.dsn`, `db.env`, `release.env`).
+- **Installer-generated / regenerated at install (internal service tokens, `--token-ttl D`, mode `600`):**
+  - **DataFeeder read token** (`datafeeder token`) → `analysts/secrets/datafeeder.token`, `screener/secrets/datafeeder.token`, `registrar-hub/secrets/datafeeder.token`, `desk` (`feeder_token_file.DataFeeder`).
+  - **NewsFeeder read token** (`newsfeeder token`) → `analysts/secrets/newsfeeder.token`, `screener/secrets/newsfeeder.token`, `desk` (`feeder_token_file.NewsFeeder`).
+  - **Screener read token** (`screener token`) → `analysts/secrets/screener.token`, `desk` (`feeder_token_file.Screener`).
+  - **Desk intake token** (`desk token`) → `analysts/secrets/desk.token` (`<user>.desk`).
+  - **Registrar-Hub read token** (`registrar token`) → `analysts/secrets/registrar.token`, `desk` (`feeder_token_file.Registrar-Hub`).
+  - **EventHub publish / read tokens** (`eventhub token`) → `screener/secrets/eventhub-publish.token`, `localhub` (`op-lh2`, 7-day TTL cap where enforced).
+
+### Open items discovered 2026-12-29 late evening
+
+| # | Item | Status | Notes |
+|---|------|--------|-------|
+| 13 | Installer must regenerate & wire ALL internal service tokens (DataFeeder, NewsFeeder, Screener, Desk, Registrar-Hub, EventHub) into every consumer and fail install verify on any `401` | **OPEN (doc updated in `InfraSetup/README.md`)** | Screener's `datafeeder.token` and `newsfeeder.token` were still stale Dec 26 tokens (`HTTP 401`) and DataFeeder lacked `priority`/`benchmarks` lists (`HTTP 404`); fixed live and `screener run` produced 4 new `2026-12-28` ideas (`SPY`, `NVDA`, `COST`, `MSFT`). |
+| 14 | Screener EventHub publish token (`screener/secrets/eventhub-publish.token`) returned `events: 0 delivered, 4 refused` (HTTP 422 on empty body probe) | **OPEN** | Needs verification/regeneration against EventHub `8704` kind/token ACLs. |
+| 15 | Desk `pipeline.py` crashed batch on `DeskError("no bars")` for Screener symbols missing from DataFeeder (11/14 old ideas) | **FIXED in worktree (`Desk/src/desk/pipeline.py`)** | Now logs warning, marks `no_data`, and continues batch. |
+| 16 | Desk `V1` blind re-ask + missing `V3`/`V4`/`V6`/`V7`/`V10` rules in `analyst.md` | **FIXED in worktree (`Desk/src/desk/pipeline.py`, `agents/analyst.md`)** | Logs exact `DraftError` and sends concise hint into draft-2 re-ask (keeps `V1` strict and stored `detail` numeric); `analyst.md` now states `V3` (1–15 sessions), `V4` (<=3 sessions), `V6` (0.5–3.0x ATR), `V7` (R:R >= 1.5), and `V10` (exact URLs or `[]`). |
+| 17 | Operator tutorial tests lack an automated assertion script (no false `PASS` guardrail) | **OPEN** | `opencode run` exits `0` even when a required step (`finn status`), live row (HPQ JPMorgan news), or `finn fit`/`size` (0 theses) is missing or a tool call hits HTTP 422 before retrying. |

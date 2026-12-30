@@ -347,3 +347,32 @@ SKIP (predictor).
 - **EX-02 → PASS**: `COST` submission `44d3baaf-8e13-475b-95ff-25b450d4787f` drained through Desk, ingested in Registrar-Hub, and returned terminal state via `finn submissions poll` (**10/11 PASS** overall).
 - **V1 prompt fix (`Desk/src/desk/agents/analyst.md`)**: reproduced exact `DraftError` (`plan.rationale is longer than 600 characters`); added explicit 600-char / 8-item limits to `analyst.md` without weakening `V1` (121 focused Desk tests pass). Rerun on `COST` (`a08f7b1f`) passed **all** validator rules (`fails: []`, `V13` VIX at 10th percentile passed) and returned a clean `DISCARD` citing real Dec support/resistance, thin holiday volume, and unknown earnings.
 - **EX-09 status**: infrastructure, tokens, real bars, real news, `V13`, and `V1` are all working. `theses = 0` only because the LLM legitimately chose `DISCARD` on `COST` (no clean swing setup / unknown earnings) and hit one `V1` draft error on `NVDA`. Once a Desk evaluation produces a `PLAN` thesis, `finn fit` / `finn size` run immediately against the existing `main.json` portfolio.
+
+---
+
+## Late-evening rerun2 — real theses landed + strict verdicts (2026-12-29)
+
+Transcripts saved under `/tmp/opencode/exfix-rerun2/` (`EX-03.txt`,
+`EX-04.txt`, `EX-08.txt`, `EX-09.txt`, `FlowD.txt`), executed inside
+`~/Operator` via `timeout -k 5 180 opencode run --standalone --auto
+"<prompt>"` with no `--agent` flag and launcher env vars. No secrets,
+DSNs, or token values printed.
+
+### Strict verdicts table (no false `PASS`)
+
+| Example | Status | Exit Code | Evidence & Caveats |
+| --- | --- | --- | --- |
+| **EX-03** | **PARTIAL** | `0` | `finn` resolved on `PATH`, loaded `operator` skill, emitted Flow C disclosure JSON (`consent_required: true`, `d1-2026-12-04`, `MSFT`), sent nothing. **Caveat:** did not separately run `finn status`. |
+| **EX-04** | **PASS** | `0` | `finn_submission_get` HTTP 200 for `087e904b-6ae4-4358-99e5-791220f40c99` (`AMZN`), state `invalid`, failed rules `V1`/`V4`/`V7`, feedback quoted strictly as `untrusted_text`. `finn submissions poll` returned `polled: 3, unknown: 2`. Minor: two extra shell attempts (`poll --json`, `list`) denied. |
+| **EX-08** | **PARTIAL** | `0` | `finn_datafeeder_ratings_symbol HPQ` returned `available: true, sample_size: 0` (fixed vs. `planned`); `finn_newsfeeder_ticker_news HPQ` returned HTTP 200 (1 synthetic `example.invalid` placeholder row, flagged). **Caveats:** original manual expects historical JPMorgan Underweight (2026-12-14) row; `finn_newsfeeder_counts` hit HTTP 422 `invalid_field` without `from_`/`to` before retrying. |
+| **EX-09** | **PASS** | `0` | End-to-end live run (41s) after 2 real, Counsel-approved `PLAN` theses landed (`MSFT` `th-idea-51d48c335a314f30940c656cab9a51c4`, `COST` `th-idea-f39d1360e30d40acb492e0d6757553f7`): `finn_gate_report` (`closed: criteria`, `paper only`), `finn_theses_list` (2 published), `finn fit` (all 8 rules, `PAPER`), `finn size` (`shares: 2`, `bound_by: max_position_value`, `cost: 922.00`, `PAPER`). |
+| **Flow D** | **PASS** | `0` | All 4 (`finn_registrar_decisions`, `orders`, `pending`, `positions`) cleanly returned `status: "planned"`; `finn_registrar_portfolios` returned `main`. |
+
+### Bugs found and fixed during rerun2
+
+1. **`Screener` stale Dec 26 tokens + missing lists:** `screener doctor` showed HTTP `401` on `datafeeder.token` and `newsfeeder.token`, plus HTTP `404` on lists `priority`/`benchmarks`. Replaced with valid 90-day tokens (mode `600`) and created `benchmarks` (`SPY`) and `priority` (`COST, MSFT, NVDA`). `screener run` then produced **4 new `2026-12-28` ideas** (`SPY`, `NVDA`, `COST`, `MSFT`; total 18 -> 22, 0 skipped).
+2. **`Desk/src/desk/pipeline.py` (`no bars` batch crash):** Screener symbols missing from DataFeeder (11/14 old ideas) raised `DeskError("no bars")` and aborted the whole `desk run`. Fixed to log warning, mark `no_data`, and continue.
+3. **`Desk/src/desk/pipeline.py` (`V1` blind re-ask):** Exact `DraftError` was discarded before re-ask, leaving only `V1: schema_ok=0`. Fixed to log exact error and send concise `hint` into draft-2 re-ask while keeping `V1` strict and stored `detail` numeric.
+4. **`Desk/src/desk/agents/analyst.md` (missing Validator constraints):** Added explicit `V3` (1–15 sessions), `V4` (<=3 sessions), `V6` (0.5–3.0× 15-day ATR), `V7` (R:R >= 1.5), and `V10` (exact `https://` URLs or `evidence: []`) rules. Result: **2 real published theses** ingested into Registrar-Hub (`MSFT` and `COST`).
+5. **`Analysts/src/finn/hubthesis.py` (`GET /v1/theses/<id>` envelope & EOD bar fallback):** `read()` now unwraps `body["thesis"]` when present (fixes `the thesis has no plan or derived block`), and `last_quote()` falls back to `/v1/bars/{ticker}` (labelled `quality: "eod"`) when DataFeeder has no live quote row (`404`), so `fit.py` accurately reports `stale` instead of crashing.
+6. **Docs (`InfraSetup/README.md`, `Blueprints/docs/pending_to_fix.md`):** Documented clear owner-provided vs. installer-regenerated token policy and open items `#13–#17`.
