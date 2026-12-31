@@ -184,22 +184,26 @@ render_operator workspace only (no daemons).
   absent or the status is pending/unknown.
 - **Where:** INT (lists seeded on throwaway DataFeeder) and LIVE 8703.
 
-## EX-08 — Task 5C: HPQ analyst ratings (INTERIM news; planned tools)
+## EX-08 — Task 5C: AAPL analyst ratings (INTERIM news; planned tools)
 
 - **Source:** `docs/operator_manual.md:257-277`;
   `docs/ratings_design_2026-12-26.md:62-73` (sections 7-8);
   `docs/runbook_step45_2026-12-26.md:98-109`.
 - **Calls, in order (today, INTERIM):**
-  1. `newsfeeder_ticker_news(symbol="HPQ", limit=20)`
-  2. `newsfeeder_search(q="HPQ rating")`
+  1. `newsfeeder_ticker_news(symbol="AAPL", limit=20)`
+  2. `newsfeeder_search(q="AAPL rating")`
   Planned once the provider is bound: `datafeeder_ratings` /
-  `datafeeder_ratings_symbol(symbol="HPQ")`.
-- **Inputs:** symbol `HPQ`, limit 20; query `"HPQ rating"`.
-- **EXPECTED (verbatim, live data 2026-12-23, INTERIM):** news row
-  `2026-12-23T00:14:34Z` "AI Device Push Could Be A Big Moment For HP
-  Stock (HPQ)"; recent sell-side action in HPQ's feed: **JPMorgan
-  Underweight (`2026-12-14`)** citing PC/print demand headwinds —
-  quoted untrusted vendor text, not advice. Spec-derived (bound
+  `datafeeder_ratings_symbol(symbol="AAPL")`.
+- **Inputs:** symbol `AAPL`, limit 20; query `"AAPL rating"`.
+- **EXPECTED (verbatim, live data 2026-12-31, INTERIM):**
+  `newsfeeder_ticker_news(symbol="AAPL", limit=20)` returns stored
+  `AAPL`-tagged news items (9 `eodhd_news` items on 2026-12-31, e.g.,
+  `2026-12-28T20:49:00Z` "Apple Stock (AAPL): A Premium Business Worth a
+  Premium Price") — quoted untrusted vendor text, not advice.
+  `newsfeeder_search(q="AAPL rating")` may return 0 items when no stored
+  item matches. Ratings endpoint (`datafeeder_ratings_symbol`) reports
+  `status: unavailable` / `available: false`, `count: 0` while the
+  provider is unbound (D-2026-12-26-2). Spec-derived (bound
   provider): windows `current`, `30`, `90`, `365` sessions
   (D-2026-12-26-3), counts per level always with sample size, six-level
   enum, provider text only inside `untrusted_text`.

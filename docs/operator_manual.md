@@ -261,18 +261,24 @@ ORDER BY i.received_at DESC LIMIT 10;"
   news-lookup below is INTERIM until the provider is bound.
 - **How to query analyst ratings in the Operator TODAY (via news,
   INTERIM):**
-  - **You say in Operator (Example Ticker: `HPQ`):**
-    > `Check stored news on HPQ for any analyst ratings, upgrades,`
+  - **You say in Operator (Example Ticker: `AAPL`):**
+    > `Check stored news on AAPL for any analyst ratings, upgrades,`
     > `downgrades, or price targets.`
-  - **Operator calls:** `newsfeeder_ticker_news(symbol="HPQ", limit=20)`
-    (and/or `newsfeeder_search(q="HPQ rating")`).
-  - **Example Operator reply (live data 2026-12-23):**
-    > From stored `HPQ` news *(quoted untrusted vendor text, not
+  - **Operator calls:** `newsfeeder_ticker_news(symbol="AAPL", limit=20)`
+    (and/or `newsfeeder_search(q="AAPL rating")`).
+  - **Example Operator reply (live data 2026-12-31):**
+    > From stored `AAPL` news *(quoted untrusted vendor text, not
     > advice)*:
-    > - `2026-12-23T00:14:34Z`: *"AI Device Push Could Be A Big Moment
-    >   For HP Stock (HPQ)"*
-    > - Recent sell-side action in `HPQ`'s feed: **JPMorgan Underweight
-    >   (`2026-12-14`)** citing PC/print demand headwinds.
+    > - `newsfeeder_ticker_news(symbol="AAPL", limit=20)` returned **9**
+    >   `eodhd_news` items (e.g., `2026-12-28T20:49:00Z`: *"Apple Stock
+    >   (AAPL): A Premium Business Worth a Premium Price"*;
+    >   `2026-12-26T14:00:00Z`: *"Apple and Warren Buffett's Berkshire
+    >   Hathaway were the AI trade's best hedges in 2026: Chart of the
+    >   Day"*).
+    > - `newsfeeder_search(q="AAPL rating")` returned **0** matching
+    >   items; the dedicated ratings store is not bound yet
+    >   (`datafeeder_ratings_symbol("AAPL")`: `status: unavailable`,
+    >   `count: 0`).
 - **Step-5 e2e example:** Task 5 including ratings, per
   `docs/ratings_design_2026-12-26.md` section 8 (Task-5 display plan).
 

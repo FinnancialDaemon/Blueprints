@@ -89,7 +89,7 @@ External pointers: `InfraSetup/docs/AGENT_PLAYBOOK.md`,
 ### Operator Task 5 example test (per D-2026-12-26-7)
 
 Ordered MCP calls, example ticker `SHEL` (grades), `COST`
-(coverage), `HPQ` (ratings):
+(coverage), `AAPL` (ratings):
 
 1. `screener_ideas(ticker="SHEL")`, then `screener_idea(idea_id=...)`
    and `screener_idea_grades(idea_id=...)`.
@@ -97,8 +97,8 @@ Ordered MCP calls, example ticker `SHEL` (grades), `COST`
    `ticker_request_status(symbols=["COST"])`.
 3. Ratings (planned): `datafeeder_ratings` /
    `datafeeder_ratings_symbol(symbol=...)`; INTERIM fallback until
-   provider bound: `newsfeeder_ticker_news(symbol="HPQ", limit=20)`
-   and/or `newsfeeder_search(q="HPQ rating")`.
+   provider bound: `newsfeeder_ticker_news(symbol="AAPL", limit=20)`
+   and/or `newsfeeder_search(q="AAPL rating")`.
 
 Expected outputs / pass criteria:
 
