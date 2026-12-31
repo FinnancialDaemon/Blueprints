@@ -289,3 +289,15 @@ Internal service tokens must **never** be assumed reusable from prior installs; 
   - Versioning and change audit (who changed what list/symbol and when).
   - DB role isolation: who can mutate vs. read symbols and list memberships.
   - Consumption / caching strategy so `DataFeeder`, `NewsFeeder`, and `Screener` pick up updates cleanly without drift or unnecessary DB load.
+
+---
+
+## 2026-12-31 — End-to-end test workflow proposal (built-in fake ticker)
+
+| # | Item | Status | Notes |
+|---|------|--------|-------|
+| 22 | Add a built-in fake ticker -like XXXX- to test all the stack workflow | **OPEN (pending fix / proposal, 2026-12-31)** | Synthetic ticker usable end-to-end across the stack to validate workflows safely without live market data, vendor quotas, or real record pollution. |
+
+### 22. Add a built-in fake ticker -like XXXX- to test all the stack workflow
+
+- **Goal:** Add a built-in synthetic/fake ticker (e.g., `XXXX`) across the stack (`DataFeeder`, `NewsFeeder`, `Screener`, `Desk`, `Registrar-Hub`, `EventHub`, `Operator`) so the full end-to-end workflow can be tested safely without relying on live market data, vendor quotas, or polluting real ticker/thesis records.
