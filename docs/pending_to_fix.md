@@ -301,3 +301,18 @@ Internal service tokens must **never** be assumed reusable from prior installs; 
 ### 22. Add a built-in fake ticker -like XXXX- to test all the stack workflow
 
 - **Goal:** Add a built-in synthetic/fake ticker (e.g., `XXXX`) across the stack (`DataFeeder`, `NewsFeeder`, `Screener`, `Desk`, `Registrar-Hub`, `EventHub`, `Operator`) so the full end-to-end workflow can be tested safely without relying on live market data, vendor quotas, or polluting real ticker/thesis records.
+
+---
+
+## 2026-12-31 — `finn submit` / `--said` audit tracking proposal (request ID)
+
+| # | Item | Status | Notes |
+|---|------|--------|-------|
+| 23 | Request ID (21-character prompt hash) for `finn submit` / `--said` audit tracking | **OPEN (pending fix / proposal, 2026-12-31)** | Hash user prompt once into a 21-char `request_id` stored in the local `w7` audit log and reference it per `finn submit` call instead of repeating full prompts in `--said`. |
+
+### 23. Request ID (21-character prompt hash) for `finn submit` / `--said` audit tracking
+
+- **Problem:** In multi-ticker requests (e.g., asking Desk to evaluate a list of tickers in Spanish/English), OpenCode repeats the full user prompt in `--said` on every single-symbol `finn submit` call, cluttering commands and risking the 500-char `MAX_SAID` limit (`Analysts/src/finn/symbols.py`).
+- **Current behavior:** `--said` is local-only (never sent to Desk `POST /v1/submissions`, which strictly requires `{"symbol": "<TICKER>"}`), is checked to contain `symbol` as a whole word (`check_said()`), is checked for `watchlist`/`favorites` (`Analysts/src/finn/writes.py`), and is stored in the local `w7` consent/approval log. Screener ideas have no `--said` argument.
+- **Proposal:** Derive a 21-character request ID hash from the user's prompt (e.g., URL-safe/base62 SHA-256 prefix), store the full original prompt **once** in the local `w7` audit log under that `request_id` (running the `watchlist`/`favorites` check once against it), and reference that ID on each `finn submit` via `--request-id <id>` or `--said "req:<id> <SYMBOL>"`.
+- **Optional pairing:** Combine with multi-symbol `finn submit` UX and pre-submit `universe` coverage checks in `Analysts/deploy/operator_workspace_opencode/SKILL.md` / `AGENTS.md`.
