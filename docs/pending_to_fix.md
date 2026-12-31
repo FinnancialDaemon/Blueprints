@@ -256,3 +256,36 @@ Internal service tokens must **never** be assumed reusable from prior installs; 
 | 17 | Operator tutorial tests lack an automated assertion script (no false `PASS` guardrail) | **OPEN** | `opencode run` exits `0` even when a required step (`finn status`), live row (HPQ JPMorgan news), or `finn fit`/`size` (0 theses) is missing or a tool call hits HTTP 422 before retrying. |
 | 18 | Automated weekday cron/timer schedule for Screener (`coverage`/`run`/`grade`), Desk (`run`), and Registrar-Hub (`ingest`) — plus optional NewsFeeder recurring sources | **OPEN (installer automation; WSL crontab installed 2026-12-29)** | Installed in WSL user crontab with `flock -n` (`coverage` hourly 08:15–18:15, `run` 16:30, `grade` 17:00, `desk run --max-candidates 5` every 15m 08:00–20:45, `hub ingest` offset +5m, Mon–Fri CST). Needs wiring into `setup.sh` / server systemd timers. Documented in `InfraSetup/README.md`. |
 | 19 | Screener default scope vs. manual `universe` list (avoid list drift) | **PROPOSED (design note, 2026-12-29)** | Default Screener scope should automatically include all covered tradable symbols in DataFeeder (auto-excluding indices/macro like `_VIX`, benchmarks, and symbols with insufficient history), keeping `universe` only as an optional narrowing filter and `priority` as an optional ranking/watch override. |
+
+---
+
+## 2026-12-30 — Centralized PostgreSQL storage proposals (auth token vault & tickers)
+
+| # | Item | Status | Notes |
+|---|------|--------|-------|
+| 20 | Centralized auth token vault in PostgreSQL (server-side) | **OPEN (design proposal, 2026-12-30)** | Consolidate auth token storage for all 7 enforcing server services into server-side PostgreSQL so services authenticate against one audited vault instead of fragmented per-service stores. |
+| 21 | Centralized tickers storage in PostgreSQL (server-side) | **OPEN (design proposal, 2026-12-30)** | Establish server-side PostgreSQL as the single source of truth for symbols and named lists shared across `DataFeeder`, `NewsFeeder`, `Screener`, and downstream consumers. |
+
+### 20. Centralized auth token vault in PostgreSQL (server-side)
+
+- **Current fragmented state:** 7 enforcing server services manage tokens separately — `DataFeeder`, `NewsFeeder`, `EventHub`, and `Registrar --plane hub` use separate SQLite auth DBs; `Screener`, `Desk`, and `Predictor` use separate PostgreSQL tables (plus distributed `.token` files on disk).
+- **Goal:** Single centralized storage vault in the server-side PostgreSQL database so all server components authenticate using tokens stored in the DB.
+- **Design points to resolve:**
+  - Schema / namespaces (vault tables, token metadata, service & scope identifiers).
+  - Storage security: SHA-256 hashed tokens at rest with constant-time comparison.
+  - Lifecycle: TTL ≤ 90d, rotation grace window for zero-downtime rollover, and explicit revocation.
+  - Append-only audit log (issuance, verify allow/deny, rotation, revocation).
+  - Least-privilege per-service / per-scope RBAC (each service reads only its own scope/view or goes through a minimal DB role).
+  - Failure / availability behavior when PostgreSQL is unreachable (fail-closed policy vs. short-lived cached read).
+  - Migration path from existing per-service SQLite/PG auth stores and `.token` files.
+
+### 21. Centralized tickers storage in PostgreSQL (server-side)
+
+- **Current drift:** `DataFeeder` and `NewsFeeder` maintain separate SQLite list stores synced manually via `lists export | lists import`; `Screener` dynamically reads `DataFeeder` lists. `_VIX` is in `watchlist` (58) but intentionally excluded from `universe` (57) for `Screener` and skipped by EODHD news/sentiments.
+- **Goal:** Single source of truth for tickers and named lists in the server-side PostgreSQL database, shared across `DataFeeder`, `NewsFeeder`, `Screener`, and downstream consumers.
+- **Design points to resolve:**
+  - Normalized tables for symbols + asset class / tradable / index flags (e.g., `_VIX`).
+  - Named lists (`universe`, `watchlist`, `priority`, `benchmarks`, sector/custom lists) and membership rules.
+  - Versioning and change audit (who changed what list/symbol and when).
+  - DB role isolation: who can mutate vs. read symbols and list memberships.
+  - Consumption / caching strategy so `DataFeeder`, `NewsFeeder`, and `Screener` pick up updates cleanly without drift or unnecessary DB load.
