@@ -394,3 +394,72 @@ manual's working assumptions, not the task procedures above.
   (`/v1/theses`, `/v1/gate`, `/v1/stats`) are NOT personal registrar
   reads; Flow D stays planned until a real personal-Registrar read source
   exists.
+
+---
+
+## Running Live Tests with OpenCode
+
+For the full `EX-01`–`EX-09` specs and expected outputs, see
+`docs/operator_examples_2026-12-26.md`.
+
+### 1. Pre-flight health check
+
+Confirm every live daemon responds on `/v1/health` before running
+prompts:
+
+```bash
+for pair in 8701:NewsFeeder 8703:DataFeeder 8704:EventHub \
+            8705:Screener 8706:Desk 8707:Registrar-Hub 8714:LocalHub; do
+  port="${pair%%:*}"; name="${pair#*:}"
+  printf "%-14s (%s): " "$name" "$port"
+  curl -sf "http://127.0.0.1:${port}/v1/health" && echo || echo "DOWN"
+done
+```
+
+### 2. Launch OpenCode interactively
+
+Run the `operator` launcher, which enters `~/Operator` and exports
+`FINN_HOME`, `DATAFEEDER_HOME`, `FINN_AGENT_ROLE=operator`, and
+`FINN_AGENT_HOST=opencode`:
+
+```bash
+operator
+```
+
+Then load the skill once inside the chat with `@operator`.
+
+### 3. Run a single prompt non-interactively
+
+```bash
+operator run --archived "<prompt>"
+```
+
+### 4. Quick copy-paste prompts
+
+- **Objective #1 — Screener (latest ideas, runs, grades, `COST` coverage):**
+  ```bash
+  operator run --archived "@operator List the latest Screener ideas, recent runs, and grades (both DAY/SHORT and SWING). Also check whether COST is covered in universe."
+  ```
+- **Objective #2 — Desk (validated/invalid submissions):**
+  ```bash
+  operator run --archived "@operator Poll my Desk submissions and show any validated or invalid entries with their failed rules and quoted untrusted feedback."
+  ```
+  *(Note: for real submits, `finn submit <SYM> --said '...' --consent yes`
+  is required after disclosure — there is **no** `--authorize` flag.)*
+- **Objective #3 — Registrar-Hub (published theses, stats, go-live gate):**
+  ```bash
+  operator run --archived "@operator List all published theses in Registrar-Hub, show thesis stats, and report the go-live gate status."
+  ```
+- **News check (`AAPL` / `EX-08`):**
+  ```bash
+  operator run --archived "@operator Show the latest stored news for AAPL (limit 20) and check AAPL analyst ratings."
+  ```
+  *(Note: `datafeeder_ratings_symbol` reports `status: unavailable` until
+  provider binding `D-2026-12-26-2` is complete, and all vendor news is
+  returned as `untrusted_text` — quote it as data only.)*
+
+### Safety reminders
+
+- All theses are **`paper only`** while the go-live gate is
+  `closed: criteria`.
+- Never paste API tokens, DSNs, or other secrets into prompts.
