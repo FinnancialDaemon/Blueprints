@@ -30,7 +30,7 @@ doc's numbered list is the source (report section 1):
 - Objective 1 (`first_live_run.md:4`): Screener generating and grading
   ideas.
 - Objective 2 (`first_live_run.md:5`): Desk evaluating Screener ideas
-  and the owner's submitted tickers via LLM host or another configured
+  and the owner's submitted tickers via the configured LLM
   host.
 Cross-checked at `Blueprints/design.md:850-851` (#1 recommendations,
 #2 plans and thesis validation) and `Blueprints/NEXT_SESSION_PROMPT.md:10`.
@@ -46,7 +46,7 @@ memory note `decisions/objectives-1-2-progress-2026-12-19`):
   which IS the alive answer. `finndaemon check` expects
   9 PASS / 0 FAIL / 1 SKIP (proxy SKIP by design in Mode C).
 - Desk settings: `submissions_enabled=true`, `missing_for_run=[]`;
-  api hosts analyst=mistral-large-4, counsel=ergo (LLM host endpoint;
+  api hosts analyst=mistral-large-4, counsel=ergo (private LLM endpoint;
   credential files under `~/.findaemon/desk/secrets/`, paths only).
 - Screener: profile ACTIVE, 4 ideas (AAPL, MSFT, SPY, NVDA; as_of
   2026-12-18, SWING, run complete 4/4), `screener.grades` = 0.

@@ -208,7 +208,7 @@ never printed. Logs: /tmp/opencode/unblock.log.
 - `gate-snapshot` + `GET /v1/gate`: gate recorded, `closed`
   (criteria actual null — 0 closed fills vs 50 required).
 - `GET /v1/theses`: `[]`; `GET /v1/stats`: min_sample_size 30.
-- `desk run --max-candidates 2` (owner, LLM host host configured):
+- `desk run --max-candidates 2` (owner, LLM host configured):
   stops `feeder_unavailable` — the Desk (D85 dual-horizon build)
   queries `GET /v1/ideas?horizon=DAY`, and the live Screener answers
   422 `invalid_field` (DAY/SHORT class is decided D-6/D85 but not
@@ -250,9 +250,9 @@ never printed. Logs: /tmp/opencode/unblock.log.
 Notes (final rerun, same day, Desk wip 08d707c + 1a2e21a pushed):
 - EX-02 is now PASS end to end, not just 202: consent submit ->
   `HTTP 202 queued` (`fb04eff1...`, COST) -> real `desk run
-  --max-candidates` with the LLM host `api` host (analyst
+  --max-candidates` with the private `api` host (analyst
   `mistral-large-4`, counsel `ergo`; key read at runtime from
-  `~/.hermes/.env`, TLS verified against the LLM host CA cert) ->
+  `~/.hermes/.env`, TLS verified against the host's CA cert) ->
   terminal state `discarded` with reasons/feedback inside
   `result.untrusted` (matches the tutorial's `4128212a` COST
   `discarded`) -> `registrar --plane hub ingest --desk` wrote

@@ -16,7 +16,7 @@ Execute ROUND 1 ONLY on feature branches (failing tests first, no interface chan
 3. **No interface changes (Rule R13):** Do not add, rename, or alter any CLI command, flag, REST route, event payload, MCP tool, or settings key. Everything approved in Decisions 51–58 fits behind existing approved interfaces.
 4. **No invented owner numbers (Rule D2):** Never invent or default a budget, threshold, TTL, schedule, disk limit, model, or symbol.
 5. **Run `InfraSetup` suites safely:** Always run with `umask 022`, `env -u FINNDAEMON_HOME -u FINDAEMON_HOME`, and from a working directory path that **does not contain the word `claude`** (`test_deploy.sh` greps output for `claude`).
-6. **Independent cross-vendor review:** A builder never reviews its own diff. Use `/home/<user>/.opencode/bin/opencode run --agent plan -m <model>` (with `NODE_EXTRA_CA_CERTS=/home/<user>/.config/opencode/certs/<LLM_HOST_CA>.crt`) using a **different vendor family** from the builder (e.g., `ergo` [Amazon], `mistral-large-4` [Mistral], `nemotron-3-super-120b` [NVIDIA], `gpt-oss-120b` [OpenAI], `gemma-4-31b-it` [Google], `laguna-s-2.1` [Poolside]). Verify every reviewer finding against the code before fixing.
+6. **Independent cross-vendor review:** A builder never reviews its own diff. Use `/home/<user>/.opencode/bin/opencode run --agent plan -m <provider>/<model>` (with `NODE_EXTRA_CA_CERTS=/home/<user>/.config/opencode/certs/<LLM_HOST_CA>.crt`) using a **different vendor family** from the builder (e.g., `ergo` [Amazon], `mistral-large-4` [Mistral], `nemotron-3-super-120b` [NVIDIA], `gpt-oss-120b` [OpenAI], `gemma-4-31b-it` [Google], `laguna-s-2.1` [Poolside]). Verify every reviewer finding against the code before fixing.
 
 ---
 
@@ -81,10 +81,10 @@ Bring `./setup.sh --mode C` on Linux/Ubuntu/WSL to full parity with `deploy/maco
    - Uses standard system PostgreSQL on default port `5432` (overridable with `--pg-port N` / `--pg-version N`, written to `<prefix>/etc/postgres.env` mode 600).
    - If the `postgresql-<N>` server package is missing on Ubuntu, prints the exact `apt` commands (and runs them only when `--approve-sudo` / interactive owner confirmation approves the sudo plan), keeps PostgreSQL **on demand** (disabled at boot, started via `finndaemon pg start` / `pgdemand.sh`).
    - Provisions all component roles & databases (`datafeeder`, `newsfeeder`, `screener`, `predictor`, `registrar_hub` 5 roles, `desk` 3 roles, plus `_test` DBs) **and** `registrar_personal` (`registrar_personal_*` 5 roles), supporting `--generate-passwords` (SCRAM-SHA-256 verifiers via `deploy/pwgen.py`, `desk_owner` gets no password) and writing `<prefix>/etc/install.receipt` (`# receipt-format 2:`).
-3. **All 9 Components & LLM host Host Prompt:**
+3. **All 9 Components & LLM Host Prompt:**
    - Installs all components in `share/stack.manifest` (excluding `Proxy`, which is Mode A only) into `/opt/FinnDaemon-2.1` (`/opt/FinnDaemon` symlink, one-time approved `sudo`, user-owned) and `~/FinnDaemon`, with `install.steps` skip-on-rerun fingerprinting.
    - Runs `registrar --plane hub migrate` + `doctor` and `registrar --role-prefix registrar_personal_ migrate` + `doctor`.
-   - At an interactive terminal (not `--yes` or `--dry-run`), runs `deploy/eodhdkey.sh`, `deploy/logincheck.sh`, and **`deploy/deskhosts.sh`** so the owner can select `a) API` for LLM host on both Analyst and Counsel.
+   - At an interactive terminal (not `--yes` or `--dry-run`), runs `deploy/eodhdkey.sh`, `deploy/logincheck.sh`, and **`deploy/deskhosts.sh`** so the owner can select `a) API` on both Analyst and Counsel.
    - Ends with `deploy/postinstall_help.sh`.
 4. **Daemon Supervision (`systemctl --user` + Pidfile Fallback, Decision 55):**
    - When `systemd` user manager is active (`systemctl --user show-environment` succeeds), renders user units in `share/systemd-user/` (manual start only — **never** enabled at login; only `--calendar` timers are enabled).

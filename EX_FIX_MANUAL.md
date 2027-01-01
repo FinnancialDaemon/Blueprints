@@ -1927,14 +1927,16 @@ python3 - <<'PY'
 import json, os
 p = os.path.expanduser("~/.config/opencode/opencode.json")
 cfg = json.load(open(p))
-ergo = (cfg.get("providers", {}).get("api-host", {})
+# export LLM_PROVIDER=<provider id in your opencode.json> first
+PROVIDER = os.environ["LLM_PROVIDER"]
+ergo = (cfg.get("providers", {}).get(PROVIDER, {})
           .get("models", {}).get("ergo", {}))
 if isinstance(ergo.get("limit"), dict):
     ergo["limit"]["output"] = 32768
     json.dump(cfg, open(p, "w"), indent=2)
     print("ergo limit.output -> 32768")
 else:
-    print("no providers.api-host.models.ergo.limit found; left unchanged")
+    print("no ergo limit found for that provider; left unchanged")
 PY
 ```
 Command shape (OpenCode v2.6.7 quirk, item 24a: `--auto` must precede

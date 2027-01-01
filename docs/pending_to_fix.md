@@ -14,7 +14,7 @@
 
 1. **Objective 1** — Screener generating and grading ideas.
 2. **Objective 2** — Desk evaluating Screener ideas and the owner's
-   submitted tickers via LLM host or another configured host.
+   submitted tickers via the configured LLM host.
 3. **Objective 3** — Registrar-Hub shadow-tracking, grading, and
    computing the go-live gate.
 

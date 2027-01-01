@@ -2,7 +2,7 @@
 
 **Purpose:** Every owner credential, token, profile, and policy number required to take a fresh **v2.1 Mode C** install (`/opt/FinnDaemon-2.1` + `~/FinnDaemon`) from zero settings to:
 1. Screener generating and grading ideas (**Objective 1**),
-2. Desk evaluating Screener ideas and your submitted tickers via LLM host or another configured host (**Objective 2**), and
+2. Desk evaluating Screener ideas and your submitted tickers via the configured LLM host (**Objective 2**), and
 3. Registrar-Hub shadow-tracking, grading, and computing the go-live gate (**Objective 3**).
 
 **Rule D2 (Mechanism vs Politics):** No value is supplied or defaulted by this document. Every `<PLACEHOLDER>` below is **your** choice; unset keys cause the owning component to refuse and name the missing key.
@@ -19,7 +19,7 @@ export WS="$HOME/FinnDaemon"              # Workstation prefix
 export PATH="/opt/FinnDaemon/bin:$WS/bin:$PATH"
 ```
 
-1. **(WSL / Ubuntu with LLM host only — Decision 56)** Install the private LLM host CA certificate into Ubuntu's system trust store so Python `urllib` inside the Desk verifies TLS without disabling certificate checks:
+1. **(Only if the LLM host uses a private CA — Decision 56)** Install that CA certificate into Ubuntu's system trust store so Python `urllib` inside the Desk verifies TLS without disabling certificate checks:
    ```bash
    sudo cp ~/.config/opencode/certs/<LLM_HOST_CA>.crt /usr/local/share/ca-certificates/<LLM_HOST_CA>.crt
    sudo update-ca-certificates
@@ -189,7 +189,7 @@ registrar --plane hub doctor
 
 ---
 
-## Stage 6. Desk Schema, Validator Profile, LLM host Hosts & Dry Run (`8706`)
+## Stage 6. Desk Schema, Validator Profile, LLM Hosts & Dry Run (`8706`)
 
 1. **Install the Desk PostgreSQL schema as `desk_owner`** (`pg_owner.dsn` is intentionally never stored on disk; pass the owner DSN once in the environment):
    ```bash
@@ -216,7 +216,7 @@ registrar --plane hub doctor
    desk --home "$PFX/var/desk" profile show
    ```
 
-3. **Configure Analyst & Counsel hosts (LLM host `api` mode, Rule F2 requires two distinct vendor IDs):**
+3. **Configure Analyst & Counsel hosts (`api` mode, Rule F2 requires two distinct vendor IDs):**
    Either run `/opt/FinnDaemon/share/libexec/deskhosts.sh` interactively (writes `analyst.token` and `counsel.token` at mode 600), or configure explicitly:
    ```bash
    # Write bearer token files at mode 600 (never echo a real key in shell history; read hidden from tty):
@@ -541,7 +541,7 @@ registrar --plane hub settings set gate_min_mean_excess_pct  0.50
 }
 ```
 
-### A.5 Desk LLM host Hosts, Notional Pricing & Caps (Decisions 60–61)
+### A.5 Desk LLM Hosts, Notional Pricing & Caps (Decisions 60–61)
 ```bash
 desk --home "$PFX/var/desk" settings set analyst_host api
 desk --home "$PFX/var/desk" settings set counsel_host api
