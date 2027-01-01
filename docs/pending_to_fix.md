@@ -316,3 +316,26 @@ Internal service tokens must **never** be assumed reusable from prior installs; 
 - **Current behavior:** `--said` is local-only (never sent to Desk `POST /v1/submissions`, which strictly requires `{"symbol": "<TICKER>"}`), is checked to contain `symbol` as a whole word (`check_said()`), is checked for `watchlist`/`favorites` (`Analysts/src/finn/writes.py`), and is stored in the local `w7` consent/approval log. Screener ideas have no `--said` argument.
 - **Proposal:** Derive a 21-character request ID hash from the user's prompt (e.g., URL-safe/base62 SHA-256 prefix), store the full original prompt **once** in the local `w7` audit log under that `request_id` (running the `watchlist`/`favorites` check once against it), and reference that ID on each `finn submit` via `--request-id <id>` or `--said "req:<id> <SYMBOL>"`.
 - **Optional pairing:** Combine with multi-symbol `finn submit` UX and pre-submit `universe` coverage checks in `Analysts/deploy/operator_workspace_opencode/SKILL.md` / `AGENTS.md`.
+
+---
+
+## 2027-01-01 — Duplicated theses review
+
+| # | Item | Status | Notes |
+|---|------|--------|-------|
+| 24 | Refine / review duplicated theses | **OPEN (pending fix / review, 2027-01-01)** | Verified duplicate published theses for `COST` (2) and `MSFT` (3) in Desk outbox bundles (ingested per `cron-hub.log`). Root causes in `Desk/src/desk/pipeline.py` and `Registrar` hub schema/ingest. |
+
+### 24. Refine / review duplicated theses
+
+- **Goal:** Review and refine duplicated theses.
+- **Observed duplicates** (from Desk outbox bundles `/tmp/opencode/unblock-live/desk/outbox/*.bundle.json`, ingested per `cron-hub.log`):
+  - **COST** (2 theses):
+    - `th-idea-f39d1360e30d40acb492e0d6757553f7` (`user`, `plan_date: 2026-12-28`, entry 1053.08, stop 1011.64, target 1118.45, R:R 1.58, time stop 2027-01-15)
+    - `th-scr-i_c2b061666658dc54` (`system`, `plan_date: 2026-12-29`, entry 1055.00, stop 1030.00, target 1105.04, R:R 2.00, time stop 2027-01-15)
+  - **MSFT** (3 theses):
+    - `th-idea-51d48c335a314f30940c656cab9a51c4` (`user`, `plan_date: 2026-12-28`, entry 461.00, stop 450.00, target 480.00, R:R 1.73, time stop 2027-01-15)
+    - `th-scr-i_7be9456810b6cd34` (`system`, `plan_date: 2026-12-29`, entry 460.50, stop 445.00, target 484.50, R:R 1.55, time stop 2027-01-15)
+    - `th-scr-i_fa4d9f36ecc0afe3` (`system`, `plan_date: 2026-12-29`, entry 461.84, stop 454.00, target 477.83, R:R 2.04, time stop 2027-01-12)
+- **Root causes:**
+  1. `Desk/src/desk/pipeline.py` has no symbol-level dedup: user submissions use `sub:<submission_id>` / random `idea-<uuid>` and Screener ideas use `scr:<idea_id>`, and only already-processed `ref` keys are skipped for `system` ideas.
+  2. `Registrar/src/registrar/hub_ingest.py` & `migrations/0028_hub_schema.sql` only enforce uniqueness on `bundle_sha256` and `idea_id` — no constraint on `(symbol, plan_date)` or active-thesis-per-symbol.
